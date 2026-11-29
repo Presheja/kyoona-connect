@@ -1,7 +1,7 @@
-<%# Find your people: Organizations | Notice board. Sticky under the header so it's always reachable on a phone. %>
+<%# Find your people: Notice board (default) | Organizations. Sticky so it's always reachable on a phone. %>
 <nav class="fyp-tabs" aria-label="Find your people">
   <div class="shell fyp-tabs-in">
-    <a class="fyp-tab <%= tab === 'orgs' ? 'on' : '' %>" href="/find-your-people" <%= tab === 'orgs' ? 'aria-current="page"' : '' %>><%- icon('building', 16) %>Organizations<span class="fyp-n"><%= orgCount %></span></a>
-    <a class="fyp-tab <%= tab === 'notices' ? 'on' : '' %>" href="/find-your-people/notices" <%= tab === 'notices' ? 'aria-current="page"' : '' %>><%- icon('chat', 16) %>Notice board<% if (noticeCount) { %><span class="fyp-n"><%= noticeCount %></span><% } %></a>
+    <a class="fyp-tab <%= tab === 'notices' ? 'on' : '' %>" href="/find-your-people" <%= tab === 'notices' ? 'aria-current="page"' : '' %>><%- icon('chat', 16) %>Notice board</a>
+    <a class="fyp-tab <%= tab === 'orgs' ? 'on' : '' %>" href="/find-your-people/organizations" <%= tab === 'orgs' ? 'aria-current="page"' : '' %>><%- icon('building', 16) %>Organizations</a>
   </div>
 </nav>

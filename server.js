@@ -104,17 +104,19 @@ app.get("/events/:slug", wrap(async (req, res, next) => {
 }));
 
 // Find your people: one directory, open to any location
-app.get(["/boston", "/cities/:slug"], (req, res) => res.redirect(301, "/find-your-people"));
-app.get("/find-your-people", wrap(async (req, res) => {
+app.get(["/boston", "/cities/:slug"], (req, res) => res.redirect(301, "/find-your-people/organizations"));
+// The notice board used to live at /find-your-people/notices; keep old shared links working
+app.get("/find-your-people/notices", (req, res) => res.redirect(301, "/find-your-people" + (req.query.cat ? "?cat=" + encodeURIComponent(req.query.cat) : "")));
+app.get("/find-your-people/organizations", wrap(async (req, res) => {
   const dir = await content.directory();
   res.render("city", {
-    dir, tab: "orgs", noticeCount: (await content.notices()).length,
+    dir, tab: "orgs",
     meta: { title: "Find your people — Kyoona Connect", description: "Ugandan associations, churches, food and community groups, starting in Greater Boston.", image: "/media/og-image.jpg" }
   });
 }));
 
-// Notice board: the second tab of Find your people. ?cat=<key> filters (shareable links).
-app.get("/find-your-people/notices", wrap(async (req, res) => {
+// Notice board: the default tab of Find your people. ?cat=<key> filters (shareable links).
+app.get("/find-your-people", wrap(async (req, res) => {
   const all = await content.notices();
   const cat = cats.find("notice", req.query.cat) ? req.query.cat : "";
   const counts = {};
@@ -122,7 +124,6 @@ app.get("/find-your-people/notices", wrap(async (req, res) => {
   const current = cat ? cats.find("notice", cat) : null;
   res.render("notices", {
     tab: "notices", list: cat ? all.filter(n => n.category === cat) : all, cat, current, counts, total: all.length,
-    orgCount: (await content.directory()).listings.length,
     meta: { title: (current ? current.label + " — " : "") + "Notice board — Kyoona Connect", description: "Jobs, rooms, celebrations, fundraisers and announcements from Ugandans in the diaspora.", image: "/media/og-image.jpg" }
   });
 }));

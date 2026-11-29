@@ -11,7 +11,7 @@
       <p class="org-sub">Jobs, rooms, celebrations, fundraisers and news from Ugandans in the diaspora. Posted by the community, checked by us, gone when it's out of date.</p>
     </div>
   </section>
-  <%- include('partials/fyp-tabs', { tab, orgCount, noticeCount: total }) %>
+  <%- include('partials/fyp-tabs', { tab }) %>
 
   <section class="shell nb-body">
     <div class="nb-top">
@@ -20,9 +20,9 @@
     </div>
 
     <div class="nb-chips" role="list">
-      <a role="listitem" class="nb-chip <%= !cat ? 'on' : '' %>" href="/find-your-people/notices">All<% if (total) { %> <span><%= total %></span><% } %></a>
+      <a role="listitem" class="nb-chip <%= !cat ? 'on' : '' %>" href="/find-your-people">All</a>
       <% shown.forEach(c => { %>
-      <a role="listitem" class="nb-chip <%= cat === c.key ? 'on' : '' %> <%= c.soon ? 'is-soon' : '' %>" href="/find-your-people/notices?cat=<%= c.key %>" style="<%= catStyle(c.key, 'notice') %>"><%- icon(c.icon, 14) %><%= c.label %><% if (c.soon) { %> <em>soon</em><% } else { %> <span><%= counts[c.key] %></span><% } %></a>
+      <a role="listitem" class="nb-chip <%= cat === c.key ? 'on' : '' %> <%= c.soon ? 'is-soon' : '' %>" href="/find-your-people?cat=<%= c.key %>" style="<%= catStyle(c.key, 'notice') %>"><%- icon(c.icon, 14) %><%= c.label %><% if (c.soon) { %> <em>soon</em><% } %></a>
       <% }) %>
     </div>
 

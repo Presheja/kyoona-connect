@@ -159,7 +159,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
         description: d.description, meets: d.meets, images: d.images || [], photosRepresentative: false, verified: true, status: "published", order: 999, fromSubmission: s.id
       });
       await records.put("submission", s.id, { ...s, status: "approved", result: `/admin/organizations/${id}/edit`, decidedAt: new Date().toISOString() });
-      if (notify) await tell(s, "You're listed on Kyoona Connect", `${d.name} is now on Find your people. Newcomers can find you there.`, `${SITE}/find-your-people`, "See your listing");
+      if (notify) await tell(s, "You're listed on Kyoona Connect", `${d.name} is now on Find your people. Newcomers can find you there.`, `${SITE}/find-your-people/organizations`, "See your listing");
       return go(res, `/admin/organizations/${id}/edit`, `${d.name} is now listed.`);
     }
     if (s.type === "update") {
@@ -172,7 +172,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       if (d.closed) next.status = "hidden";
       await records.put("org", o.id, next);
       await records.put("submission", s.id, { ...s, status: "approved", result: `/admin/organizations/${o.id}/edit`, decidedAt: new Date().toISOString() });
-      if (notify) await tell(s, "Your listing is updated", `the changes to ${o.name} are now live on Kyoona Connect.`, `${SITE}/find-your-people`, "See the listing");
+      if (notify) await tell(s, "Your listing is updated", `the changes to ${o.name} are now live on Kyoona Connect.`, `${SITE}/find-your-people/organizations`, "See the listing");
       return go(res, `/admin/organizations/${o.id}/edit`, `Changes applied to ${o.name}.`);
     }
     res.redirect("/admin/submissions");

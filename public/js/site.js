@@ -1,3 +1,5 @@
+// Old links to an organization (/find-your-people#org-...) or a type (#community): the organizations moved to their own tab
+if (location.pathname.replace(/\/$/, "") === "/find-your-people" && location.hash.length > 1) location.replace("/find-your-people/organizations" + location.hash);
 // Kyoona Connect — small progressive enhancements. Everything works without JS.
 document.addEventListener("DOMContentLoaded", () => {
   // Mobile menu

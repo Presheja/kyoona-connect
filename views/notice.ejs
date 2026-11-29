@@ -2,9 +2,9 @@
 <%- include('partials/header') %>
 <% const imgs = n.images || []; const shareUrl = site + '/notices/' + n.id; const waText = encodeURIComponent(n.title + (n.location ? ' (' + n.location + ')' : '') + '\n' + shareUrl); %>
 <main class="page-shell nt-page <%= cat.quiet ? 'is-quiet' : '' %>" style="<%= catStyle(n.category, 'notice') %>">
-  <a class="nt-back" href="/find-your-people/notices?cat=<%= n.category %>"><%- icon('arrow', 15) %>Back to the notice board</a>
+  <a class="nt-back" href="/find-your-people?cat=<%= n.category %>"><%- icon('arrow', 15) %>Back to the notice board</a>
 
-  <% if (n.expired) { %><p class="nt-expired"><%- icon('calendar', 16) %>This notice has expired, so the contact details are hidden. <a href="/find-your-people/notices?cat=<%= n.category %>">See current <%= (cat.label || 'notices').toLowerCase() %></a></p><% } %>
+  <% if (n.expired) { %><p class="nt-expired"><%- icon('calendar', 16) %>This notice has expired, so the contact details are hidden. <a href="/find-your-people?cat=<%= n.category %>">See current <%= (cat.label || 'notices').toLowerCase() %></a></p><% } %>
 
   <article class="nt-card">
     <% if (imgs.length) { %>

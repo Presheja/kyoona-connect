@@ -116,9 +116,9 @@
         <p class="lede">Associations, churches, Luganda services, luwombo, rolex and the people who make it all happen. Starting in Greater Boston, with the organizations that connect Ugandans across North America.</p>
         <div class="cat-row">
           <% const counts = {}; dir.listings.forEach(l => counts[l.category] = (counts[l.category]||0)+1); %>
-          <% orgCats.filter(c => counts[c.key]).slice(0, 3).forEach(c => { %><a class="cat-tile" style="<%= catStyle(c.key) %>" href="/find-your-people#<%= c.key %>"><strong><%= counts[c.key] %></strong><%= c.plural || c.label %></a><% }) %>
+          <% orgCats.filter(c => counts[c.key]).slice(0, 3).forEach(c => { %><a class="cat-tile" style="<%= catStyle(c.key) %>" href="/find-your-people/organizations#<%= c.key %>"><strong><%= counts[c.key] %></strong><%= c.plural || c.label %></a><% }) %>
         </div>
-        <a class="btn btn-ink" href="/find-your-people">Find your people <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+        <a class="btn btn-ink" href="/find-your-people/organizations">Find your people <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
       </div>
     </div>
   </section>
