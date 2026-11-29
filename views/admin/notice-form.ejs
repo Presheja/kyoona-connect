@@ -1,0 +1,68 @@
+<%- include('partials/top', { title: isNew ? 'Post a notice' : 'Edit notice', subtitle: isNew ? 'Shows on the notice board straight away' : n.title, actions: '<a class="ab" href="/admin/notices">Back to the notice board</a>' }) %>
+<% const open = noticeCats.filter(c => !c.soon || c.key === n.category); const ug = n.category === 'uganda-land'; %>
+<form class="form-layout" method="post" action="/admin/notices/save" data-dirty data-admin-notice>
+  <input type="hidden" name="id" value="<%= isNew ? '' : n.id %>">
+  <div class="form-main">
+    <section class="adm-card fsec">
+      <h2>The notice</h2>
+      <div class="row2">
+        <label class="fld"><span>Category *</span><select name="category" data-an-cat><% open.forEach(c => { %><option value="<%= c.key %>" <%= n.category === c.key ? 'selected' : '' %>><%= c.label %></option><% }) %></select></label>
+        <label class="fld"><span>Price, rent or pay</span><input name="price" value="<%= n.price %>" maxlength="40" placeholder="$400 a week"></label>
+      </div>
+      <label class="fld"><span>Headline *</span><input name="title" value="<%= n.title %>" maxlength="80" required></label>
+      <label class="fld"><span>Details</span><textarea name="body" rows="7" maxlength="1500"><%= n.body %></textarea></label>
+      <div class="row3">
+        <label class="fld"><span>Date</span><input type="date" name="eventDate" value="<%= n.eventDate %>"><small>Weddings, vigils, fundraisers.</small></label>
+        <label class="fld"><span>Time</span><input name="eventTime" value="<%= n.eventTime %>" maxlength="40" placeholder="6pm"></label>
+        <span></span>
+      </div>
+      <div class="row2">
+        <label class="fld"><span data-an-town><%= ug ? 'Area or district in Uganda *' : 'City / town *' %></span><input name="town" value="<%= n.town %>" maxlength="80"></label>
+        <label class="fld" data-an-state <%= ug ? 'hidden' : '' %>><span>State *</span><%- include('../partials/state-select', { value: n.state || '', fieldName: 'state' }) %></label>
+      </div>
+    </section>
+
+    <section class="adm-card fsec">
+      <h2>Photos or flyer <small class="muted">up to 4, the first one is the cover</small></h2>
+      <div class="uploader" data-uploader data-max="4" data-name="images[]">
+        <div class="thumbs" data-thumbs>
+          <% (n.images || []).forEach(src => { %><div class="thumb"><img src="<%= src %>" alt=""><input type="hidden" name="images[]" value="<%= src %>"><button type="button" class="x" data-remove aria-label="Remove"><%- icon('x', 14) %></button><button type="button" class="first" data-first>Make cover</button></div><% }) %>
+        </div>
+        <label class="drop"><input type="file" accept="image/*" multiple data-file hidden><%- icon('upload', 20) %><span><b>Upload photos</b><small>Screenshots of WhatsApp flyers work too.</small></span></label>
+      </div>
+    </section>
+
+    <section class="adm-card fsec">
+      <h2>Contact <small class="muted">shown on the notice</small></h2>
+      <div class="row3">
+        <label class="fld"><span>Name to show</span><input name="contactName" value="<%= n.contactName %>" maxlength="60"></label>
+        <label class="fld"><span>Phone</span><input name="phone" value="<%= n.phone %>" maxlength="40"></label>
+        <label class="chk"><input type="checkbox" name="whatsapp" value="yes" <%= n.whatsapp ? 'checked' : '' %>><span>On WhatsApp</span></label>
+      </div>
+      <label class="fld"><span>Link</span><input name="link" value="<%= n.link %>" placeholder="https://"></label>
+      <label class="fld"><span>Poster's email <small class="muted">(private)</small></span><input type="email" name="submitterEmail" value="<%= n.submitterEmail %>"></label>
+    </section>
+  </div>
+  <aside class="form-side">
+    <div class="adm-card sticky">
+      <h2>Publish</h2>
+      <label class="fld"><span>Visibility</span><select name="status"><option value="published" <%= n.status !== 'hidden' ? 'selected' : '' %>>On the notice board</option><option value="hidden" <%= n.status === 'hidden' ? 'selected' : '' %>>Hidden</option></select></label>
+      <label class="fld"><span>Comes down on</span><input type="date" name="expiresOn" value="<%= (n.expiresAt || '').slice(0, 10) %>"><small>It disappears from the board after this day. Nothing is deleted.</small></label>
+      <button class="ab ab-coral wide" type="submit"><%- icon('check', 16) %>Save notice</button>
+      <a class="ab wide" href="/admin/notices">Cancel</a>
+      <% if (!isNew && n.fromSubmission) { %><a class="link small" href="/admin/submissions/<%= n.fromSubmission %>">See the original submission</a><% } %>
+    </div>
+  </aside>
+</form>
+<script>
+  // Uganda land has no US state: switch the location fields
+  (function () {
+    const f = document.querySelector("[data-admin-notice]"), sel = f.querySelector("[data-an-cat]");
+    sel.addEventListener("change", () => {
+      const ug = sel.value === "uganda-land";
+      f.querySelector("[data-an-state]").hidden = ug;
+      f.querySelector("[data-an-town]").textContent = ug ? "Area or district in Uganda *" : "City / town *";
+    });
+  })();
+</script>
+<%- include('partials/bottom') %>

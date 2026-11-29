@@ -18,6 +18,23 @@
         </dl>
         <% if (d.image) { %><img class="sub-img" src="<%= d.image %>" alt="Poster"><% } %>
       </section>
+    <% } else if (s.type === 'notice') { %>
+      <section class="adm-card">
+        <h2>The notice</h2>
+        <dl class="kv">
+          <dt>Category</dt><dd><%= catLabel('notice', d.category) %></dd>
+          <dt>Headline</dt><dd><%= d.title %></dd>
+          <dt>Details</dt><dd class="pre"><%= d.body %></dd>
+          <% if (d.eventDate) { %><dt>Date</dt><dd><%= d.eventDate %><%= d.eventTime ? ' · ' + d.eventTime : '' %></dd><% } %>
+          <% if (d.price) { %><dt>Price / pay</dt><dd><%= d.price %></dd><% } %>
+          <dt>Where</dt><dd><%= [d.town, d.state || (d.country === 'UG' ? 'Uganda' : '')].filter(Boolean).join(', ') %></dd>
+          <dt>Contact shown</dt><dd><%= [d.contactName, d.phone, d.whatsapp ? 'on WhatsApp' : ''].filter(Boolean).join(' · ') || '—' %></dd>
+          <dt>Link</dt><dd><% if (d.link) { %><a class="link" href="<%= d.link %>" target="_blank" rel="noopener"><%= d.link %></a><% } else { %>—<% } %></dd>
+          <dt>Keep up for</dt><dd><%= d.days %> days</dd>
+        </dl>
+        <% if ((d.images || []).length) { %><div class="sub-imgs"><% d.images.forEach(src => { %><img class="sub-img" src="<%= src %>" alt=""><% }) %></div><% } %>
+        <% if (d.category === 'housing') { %><p class="muted">Housing: decline if it says who can or can't rent (race, religion, sex, family, disability, nationality).</p><% } %>
+      </section>
     <% } else if (s.type === 'listing') { %>
       <section class="adm-card">
         <h2>The organization</h2>
@@ -63,7 +80,7 @@
       <% if (s.status === 'new') { %>
         <form method="post" action="/admin/submissions/<%= s.id %>/approve">
           <label class="chk"><input type="checkbox" name="notify" checked><span>Email them when it's approved</span></label>
-          <button class="ab ab-coral wide" type="submit"><%- icon('check', 16) %><%= s.type === 'event' ? 'Approve, open as draft' : s.type === 'listing' ? 'Approve and list it' : 'Apply the changes' %></button>
+          <button class="ab ab-coral wide" type="submit"><%- icon('check', 16) %><%= s.type === 'event' ? 'Approve, open as draft' : s.type === 'listing' ? 'Approve and list it' : s.type === 'notice' ? 'Approve, put it live' : 'Apply the changes' %></button>
         </form>
         <form method="post" action="/admin/submissions/<%= s.id %>/decline" class="stack" style="margin-top:.8rem">
           <label class="fld"><span>Reason (for your records)</span><input name="reason" placeholder="Duplicate, not Ugandan community, spam..."></label>

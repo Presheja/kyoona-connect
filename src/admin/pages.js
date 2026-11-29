@@ -9,6 +9,7 @@ module.exports = [
   { key: "events", label: "Events", icon: "calendar", href: "/admin/events" },
   { key: "organizations", label: "Organizations", icon: "building", href: "/admin/organizations" },
   { key: "members", label: "Community members", icon: "users", href: "/admin/members" },
+  { key: "notices", label: "Notice board", icon: "chat", href: "/admin/notices" },
   { key: "announcements", label: "Announcements", icon: "send", href: "/admin/announcements" },
   { key: "categories", label: "Categories", icon: "tag", href: "/admin/categories" },
   { key: "settings", label: "Settings", icon: "settings", href: "/admin/settings" },

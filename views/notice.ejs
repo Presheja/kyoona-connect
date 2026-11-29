@@ -1,0 +1,57 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const imgs = n.images || []; const shareUrl = site + '/notices/' + n.id; const waText = encodeURIComponent(n.title + (n.location ? ' (' + n.location + ')' : '') + '\n' + shareUrl); %>
+<main class="page-shell nt-page <%= cat.quiet ? 'is-quiet' : '' %>" style="<%= catStyle(n.category, 'notice') %>">
+  <a class="nt-back" href="/find-your-people/notices?cat=<%= n.category %>"><%- icon('arrow', 15) %>Back to the notice board</a>
+
+  <% if (n.expired) { %><p class="nt-expired"><%- icon('calendar', 16) %>This notice has expired, so the contact details are hidden. <a href="/find-your-people/notices?cat=<%= n.category %>">See current <%= (cat.label || 'notices').toLowerCase() %></a></p><% } %>
+
+  <article class="nt-card">
+    <% if (imgs.length) { %>
+    <div class="nt-gallery" data-nt-gallery>
+      <div class="nt-main" style="--om-bg:url('<%= imgs[0] %>')"><img src="<%= imgs[0] %>" alt="<%= n.title %>" data-nt-main></div>
+      <% if (imgs.length > 1) { %><div class="nt-thumbs"><% imgs.forEach((src, i) => { %><button type="button" class="<%= i === 0 ? 'on' : '' %>" data-nt-thumb="<%= src %>"><img src="<%= src %>" alt=""></button><% }) %></div><% } %>
+    </div>
+    <% } %>
+
+    <div class="nt-body">
+      <p class="nt-cat"><%- icon(cat.icon || 'chat', 15) %><%= cat.label || n.category %></p>
+      <h1 class="nt-title"><%= n.title %></h1>
+      <ul class="nt-facts">
+        <% if (n.eventLabel) { %><li><%- icon('calendar', 16) %><%= n.eventLabel %><%= n.eventTime ? ' · ' + n.eventTime : '' %></li><% } %>
+        <% if (n.location) { %><li><%- icon('pin', 16) %><%= n.location %></li><% } %>
+        <% if (n.price) { %><li class="nt-price"><%= n.price %></li><% } %>
+      </ul>
+      <div class="nt-text"><%= n.body %></div>
+
+      <% if (n.live) { %>
+      <div class="nt-contact">
+        <p class="nt-lbl">Get in touch<%= n.contactName ? ' with ' + n.contactName : '' %></p>
+        <div class="nt-btns">
+          <% if (n.wa) { %><a class="btn nt-wa" href="<%= n.wa %>" target="_blank" rel="noopener"><%- icon('chat', 17) %>WhatsApp</a><% } %>
+          <% if (n.tel) { %><a class="btn btn-primary" href="<%= n.tel %>"><%- icon('phone', 17) %>Call <%= n.phone %></a><a class="btn nt-ghost" href="<%= n.sms %>"><%- icon('chat', 17) %>Text</a><% } %>
+          <% if (n.link) { %><a class="btn nt-ghost" href="<%= n.link %>" target="_blank" rel="noopener"><%- icon('external', 16) %><%= n.category === 'fundraisers' ? 'Give / learn more' : 'More details' %></a><% } %>
+        </div>
+        <p class="nt-mention">Say you saw it on Kyoona Connect.</p>
+      </div>
+      <% } %>
+
+      <% if (cat.warning) { %><p class="nb-warn"><%- icon('eye', 15) %><%= cat.warning %></p><% } %>
+
+      <div class="nt-share">
+        <a class="btn nt-wa-share" href="https://wa.me/?text=<%= waText %>" target="_blank" rel="noopener"><%- icon('send', 16) %>Share on WhatsApp</a>
+        <button class="btn nt-ghost" type="button" data-copy="<%= shareUrl %>"><%- icon('link', 16) %><span>Copy link</span></button>
+      </div>
+      <p class="nt-small">Posted <%= n.postedAgo.toLowerCase() %><% if (n.live) { %> · up for <%= n.daysLeft %> more day<%= n.daysLeft === 1 ? '' : 's' %><% } %> · <a href="mailto:<%= contact %>?subject=<%= encodeURIComponent('Report notice: ' + n.title) %>&body=<%= encodeURIComponent(shareUrl) %>">Report this notice</a></p>
+    </div>
+  </article>
+
+  <aside class="nt-join">
+    <div>
+      <h2>Never miss what's happening.</h2>
+      <p>Get the next events and notices by email. Free, and you can leave any time.</p>
+    </div>
+    <a class="btn" href="/join">Join Kyoona Connect <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+  </aside>
+</main>
+<%- include('partials/footer') %>

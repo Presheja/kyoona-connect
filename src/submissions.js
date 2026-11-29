@@ -30,7 +30,7 @@ module.exports = function submissionsRouter({ records, content, mailer, cats, CO
     const at = new Date().toISOString();
     const id = at.replace(/[^0-9]/g, "") + crypto.randomBytes(2).toString("hex");
     await records.put("submission", id, { type, status: "new", at, data, submitter });
-    const label = { event: "event", listing: "new listing", update: "listing update" }[type];
+    const label = { event: "event", listing: "new listing", update: "listing update", notice: "notice" }[type];
     mailer.sendAdminNotice && mailer.sendAdminNotice(CONTACT, `New ${label}: ${data.title || data.name || data.orgName}`, `${SITE}/admin/submissions/${id}`).catch(() => {});
     return id;
   }
@@ -115,6 +115,45 @@ module.exports = function submissionsRouter({ records, content, mailer, cats, CO
     const images = await photos(b.photos, 4);
     await save("update", { ...f, orgId: org.id, orgName: org.name, images }, { name: f.contactName, email: f.contactEmail, role: f.role });
     res.redirect("/submit/thanks?t=update");
+  }));
+
+  // ---------- Post a notice ----------
+  r.get("/notice", (req, res) => {
+    const c = cats.find("notice", req.query.cat);
+    res.render("submit-notice", { f: { category: c && !c.soon ? c.key : "" }, errors: [], meta: meta("Post a notice") });
+  });
+  r.post("/notice", wrap(async (req, res) => {
+    const b = req.body;
+    if (b.website2) return res.redirect("/submit/thanks?t=notice");
+    const c = cats.find("notice", b.category);
+    const ug = b.category === "uganda-land";
+    const f = {
+      category: c && !c.soon ? c.key : "", title: clean(b.title, 80), body: clean(b.body, 1500),
+      eventDate: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || "") ? b.eventDate : "", eventTime: clean(b.eventTime, 40), price: clean(b.price, 40),
+      contactName: clean(b.contactName, 60), phone: clean(b.phone, 40), whatsapp: b.whatsapp === "yes", link: b.link ? urlish(b.link) : "",
+      days: [7, 14, 30].includes(Number(b.days)) ? Number(b.days) : 14, email: clean(b.email)
+    };
+    const errors = [];
+    if (!f.category) errors.push("Pick what kind of notice it is.");
+    if (!f.title) errors.push("Add a headline.");
+    if (!f.body) errors.push("Add the details.");
+    if (ug) {
+      f.town = clean(b.town, 80); f.state = ""; f.country = "UG";
+      if (!f.town) errors.push("Which area or district in Uganda is it in?");
+    } else {
+      const { loc, errors: le } = L.fromForm({ town: b.town, state: b.state }, { requireTownState: true });
+      f.town = loc.town; f.state = loc.state; f.country = "";
+      errors.push(...le);
+    }
+    if (!f.phone && !f.link) errors.push("Add a phone number or a link so people can reach you.");
+    if (f.phone && f.phone.replace(/\D/g, "").length < 10) errors.push("Check the phone number. Include the area code.");
+    if (!emailOk(f.email)) errors.push("Add your email so we can tell you when it's live.");
+    if (b.agree !== "yes") errors.push("Tick the box to confirm the notice is true and yours to share.");
+    if (!errors.length && limited(req.ip)) errors.push("Too many submissions from here. Try again in a few minutes.");
+    if (errors.length) return res.status(400).render("submit-notice", { f, errors, meta: meta("Post a notice") });
+    const images = await photos(b.photos, 4);
+    await save("notice", { ...f, images }, { name: f.contactName, email: f.email });
+    res.redirect("/submit/thanks?t=notice");
   }));
 
   r.get("/thanks", (req, res) => res.render("message", { kind: "submitted", subtype: req.query.t, meta: meta("Thank you") }));

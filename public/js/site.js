@@ -191,3 +191,30 @@ document.addEventListener("DOMContentLoaded", () => {
     catch { prompt("Copy this link:", b.dataset.copy); }
   }));
 });
+
+// ---------- Notice board: search ----------
+(function () {
+  const input = document.querySelector("[data-nb-search]"), list = document.querySelector("[data-nb-list]");
+  if (!input || !list) return;
+  const none = document.querySelector("[data-nb-none]");
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase(); let n = 0;
+    list.querySelectorAll(".nb-card").forEach(c => { const hit = !q || c.dataset.text.includes(q); c.hidden = !hit; if (hit) n++; });
+    if (none) none.hidden = n > 0;
+  });
+})();
+
+// ---------- A notice: photo thumbnails, copy link ----------
+(function () {
+  const g = document.querySelector("[data-nt-gallery]");
+  if (g) g.addEventListener("click", e => {
+    const b = e.target.closest("[data-nt-thumb]"); if (!b) return;
+    const main = g.querySelector("[data-nt-main]"); main.src = b.dataset.ntThumb;
+    main.parentElement.style.setProperty("--om-bg", `url("${b.dataset.ntThumb}")`);
+    g.querySelectorAll("[data-nt-thumb]").forEach(x => x.classList.toggle("on", x === b));
+  });
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch (e) { window.prompt("Copy this link:", b.dataset.copy); return; }
+    const t = b.querySelector("span"); const was = t.textContent; t.textContent = "Copied"; setTimeout(() => { t.textContent = was; }, 1800);
+  }));
+})();

@@ -101,7 +101,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
   }));
 
   // ---------- SUBMISSIONS (public forms) ----------
-  const TYPE_LABEL = { event: "Event", listing: "New listing", update: "Listing update" };
+  const TYPE_LABEL = { event: "Event", listing: "New listing", update: "Listing update", notice: "Notice" };
   r.get("/submissions", wrap(async (req, res) => {
     const f = req.query.f || "new", t = req.query.t || "all";
     const all = (await records.list("submission")).sort((a, b) => b.at.localeCompare(a.at));
@@ -137,6 +137,19 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       await records.put("submission", s.id, { ...s, status: "approved", result: `/admin/events/${id}/edit`, decidedAt: new Date().toISOString() });
       if (notify) await tell(s, "Your event is on Kyoona Connect", `thank you for sharing ${d.title}. We've added it and it will be live shortly.`, `${SITE}/events`, "See the events");
       return go(res, `/admin/events/${id}/edit`, "Created as a draft from the submission. Check it, then set it to Published.");
+    }
+    if (s.type === "notice") {
+      const id = await newNoticeId(d.title);
+      const now = new Date();
+      await records.put("notice", id, {
+        category: d.category, title: d.title, body: d.body, eventDate: d.eventDate || "", eventTime: d.eventTime || "", price: d.price || "",
+        town: d.town || "", state: d.state || "", country: d.country || "", contactName: d.contactName || "", phone: d.phone || "", whatsapp: !!d.whatsapp, link: d.link || "",
+        images: d.images || [], submitterEmail: d.email || s.submitter.email || "", status: "published",
+        createdAt: s.at, publishedAt: now.toISOString(), expiresAt: new Date(now.getTime() + (d.days || 14) * 86400000).toISOString(), fromSubmission: s.id
+      });
+      await records.put("submission", s.id, { ...s, status: "approved", result: `/admin/notices/${id}/edit`, decidedAt: now.toISOString() });
+      if (notify) await tell(s, "Your notice is live on Kyoona Connect", `"${d.title}" is now on the notice board for ${d.days || 14} days. Share the link in your WhatsApp groups so more people see it.`, `${SITE}/notices/${id}`, "See your notice");
+      return go(res, `/admin/notices/${id}/edit`, "The notice is live.");
     }
     if (s.type === "listing") {
       let id = records.slugify(d.name);
@@ -397,15 +410,101 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     go(res, "/admin/announcements", test ? `Test sent to ${CONTACT}.` : `Sent to ${sent} member${sent === 1 ? "" : "s"}.`);
   }));
 
+  // ---------- NOTICE BOARD ----------
+  const DAY = 86400000;
+  async function newNoticeId(title) {
+    let id = records.slugify(title).slice(0, 50) || "notice";
+    id += "-" + crypto.randomBytes(2).toString("hex"); // short random tail so links can't be guessed in order
+    return id;
+  }
+  const blankNotice = () => ({ category: cats.list("notice").find(c => !c.soon).key, title: "", body: "", eventDate: "", eventTime: "", price: "", town: "", state: "MA", country: "",
+    contactName: "", phone: "", whatsapp: false, link: "", images: [], submitterEmail: "", status: "published", expiresAt: new Date(Date.now() + 14 * DAY).toISOString() });
+  r.get("/notices", wrap(async (req, res) => {
+    const all = await content.allNotices();
+    const f = ["live", "expired", "hidden", "all"].includes(req.query.f) ? req.query.f : "live";
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const counts = { live: all.filter(n => n.live).length, expired: all.filter(n => n.expired).length, hidden: all.filter(n => n.status === "hidden").length, all: all.length };
+    let list = f === "all" ? all : f === "hidden" ? all.filter(n => n.status === "hidden") : all.filter(n => n[f]);
+    if (q) list = list.filter(n => (n.title + " " + n.body + " " + n.location + " " + n.phone).toLowerCase().includes(q));
+    const waiting = (await records.list("submission")).filter(x => x.type === "notice" && x.status === "new").length;
+    page(res, "notices", "notices", { list, f, q, counts, waiting, noticeCats: cats.list("notice") });
+  }));
+  r.get("/notices/new", (req, res) => page(res, "notice-form", "notices", { n: blankNotice(), isNew: true, noticeCats: cats.list("notice") }));
+  r.get("/notices/:id/edit", wrap(async (req, res, next) => {
+    const n = await content.notice(req.params.id);
+    if (!n) return next();
+    page(res, "notice-form", "notices", { n: { ...blankNotice(), ...n }, isNew: false, noticeCats: cats.list("notice") });
+  }));
+  r.post("/notices/save", wrap(async (req, res) => {
+    const b = req.body;
+    const back = b.id ? `/admin/notices/${b.id}/edit` : "/admin/notices/new";
+    const c = cats.find("notice", b.category);
+    if (!c) return fail(res, back, "Pick a category.");
+    if (!String(b.title || "").trim()) return fail(res, back, "Add a headline.");
+    const ug = c.key === "uganda-land";
+    let loc = { town: String(b.town || "").trim().slice(0, 80), state: "" };
+    if (!ug) {
+      const r2 = L.fromForm({ town: b.town, state: b.state }, { requireTownState: true });
+      if (r2.errors.length) return fail(res, back, r2.errors.join(" "));
+      loc = { town: r2.loc.town, state: r2.loc.state };
+    } else if (!loc.town) return fail(res, back, "Add the area or district in Uganda.");
+    const old = b.id ? await records.get("notice", b.id) : null;
+    const id = old ? b.id : await newNoticeId(b.title);
+    const exp = /^\d{4}-\d{2}-\d{2}$/.test(b.expiresOn || "") ? new Date(b.expiresOn + "T23:59:00").toISOString() : new Date(Date.now() + 14 * DAY).toISOString();
+    const now = new Date().toISOString();
+    const n = {
+      ...(old || {}),
+      category: c.key, title: String(b.title).trim().slice(0, 80), body: String(b.body || "").trim().slice(0, 1500),
+      eventDate: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || "") ? b.eventDate : "", eventTime: String(b.eventTime || "").trim().slice(0, 40), price: String(b.price || "").trim().slice(0, 40),
+      ...loc, country: ug ? "UG" : "",
+      contactName: String(b.contactName || "").trim().slice(0, 60), phone: String(b.phone || "").trim().slice(0, 40), whatsapp: b.whatsapp === "yes", link: toUrl(b.link),
+      images: await keepImages(b.images, 4), submitterEmail: String(b.submitterEmail || "").trim(),
+      status: b.status === "hidden" ? "hidden" : "published", expiresAt: exp,
+      createdAt: (old && old.createdAt) || now, publishedAt: (old && old.publishedAt) || now, updatedAt: now
+    };
+    await records.put("notice", id, n);
+    go(res, "/admin/notices", `Saved "${n.title}".`);
+  }));
+  r.post("/notices/:id/:action", wrap(async (req, res, next) => {
+    const n = await records.get("notice", req.params.id);
+    if (!n) return next();
+    const back = "/admin/notices" + (req.body.f ? "?f=" + req.body.f : "");
+    const a = req.params.action;
+    if (a === "extend") {
+      const from = Math.max(Date.now(), new Date(n.expiresAt || 0).getTime());
+      await records.put("notice", req.params.id, { ...n, status: "published", expiresAt: new Date(from + 14 * DAY).toISOString() });
+      return go(res, back, `"${n.title}" is up for 14 more days.`);
+    }
+    if (a === "hide" || a === "show") {
+      await records.put("notice", req.params.id, { ...n, status: a === "hide" ? "hidden" : "published" });
+      return go(res, back, a === "hide" ? `Hid "${n.title}".` : `"${n.title}" is back up.`);
+    }
+    if (a === "delete") { await records.del("notice", req.params.id); return go(res, back, `Deleted "${n.title}".`); }
+    next();
+  }));
+  r.get("/notices.csv", wrap(async (req, res) => {
+    const rows = await content.allNotices();
+    const head = ["id", "category", "title", "city", "state", "country", "price", "event_date", "phone", "whatsapp", "link", "status", "live", "published", "expires", "photos"];
+    const csv = [head.join(",")].concat(rows.map(n => [n.id, n.category, n.title, n.town, n.state, n.country, n.price, n.eventDate, n.phone, n.whatsapp ? "yes" : "no", n.link, n.status, n.live ? "yes" : "no", n.publishedAt, n.expiresAt, (n.images || []).length].map(csvCell).join(","))).join("\n");
+    res.set("Content-Type", "text/csv; charset=utf-8").set("Content-Disposition", 'attachment; filename="kyoona-notices.csv"').send(csv);
+  }));
+
   // ---------- CATEGORIES ----------
   // Event categories (also the interests people tick when they join) and organization types.
   const bad = (res, url, msg) => res.redirect(url + "?err=" + encodeURIComponent(msg));
-  const TYPE_NAME = { event: "event category", org: "organization type" };
+  const TYPE_NAME = { event: "event category", org: "organization type", notice: "notice category" };
   const cleanCat = (t, b, old = {}) => {
     const c = { ...old, label: String(b.label || "").trim().slice(0, 40) };
     if (t === "event") {
       c.icon = cats.ICONS.includes(b.icon) ? b.icon : "calendar";
       c.join = b.join === "yes";
+    } else if (t === "notice") {
+      c.icon = cats.ICONS.includes(b.icon) ? b.icon : "chat";
+      c.color = cats.COLORS[b.color] ? b.color : "purple";
+      c.hint = String(b.hint || "").trim().slice(0, 80);
+      c.warning = String(b.warning || "").trim().slice(0, 300);
+      c.soon = b.soon === "yes";
+      c.quiet = b.quiet === "yes";
     } else {
       c.plural = String(b.plural || "").trim().slice(0, 40) || c.label;
       c.hint = String(b.hint || "").trim().slice(0, 80);
@@ -414,16 +513,17 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     return c;
   };
   async function usage() {
-    const u = { event: {}, org: {}, members: {} };
+    const u = { event: {}, org: {}, notice: {}, members: {} };
     const bump = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
     (await records.list("event")).forEach(e => bump(u.event, e.category));
     (await records.list("org")).forEach(o => bump(u.org, o.category));
-    (await records.list("submission")).filter(x => x.status === "new").forEach(x => bump(u[x.type === "event" ? "event" : "org"], (x.data || {}).category));
+    (await records.list("notice")).forEach(n => bump(u.notice, n.category));
+    (await records.list("submission")).filter(x => x.status === "new").forEach(x => bump(u[x.type === "event" ? "event" : x.type === "notice" ? "notice" : "org"], (x.data || {}).category));
     (await store.list()).forEach(m => (m.interests || "").split(",").filter(Boolean).forEach(k => bump(u.members, k)));
     return u;
   }
   r.get("/categories", wrap(async (req, res) => {
-    page(res, "categories", "categories", { evCats: cats.list("event"), orgCats: cats.list("org"), used: await usage(), COLORS: cats.COLORS, ICONS: cats.ICONS, catStyle: cats.style });
+    page(res, "categories", "categories", { evCats: cats.list("event"), orgCats: cats.list("org"), ntCats: cats.list("notice"), used: await usage(), COLORS: cats.COLORS, ICONS: cats.ICONS, catStyle: cats.style });
   }));
   r.post("/categories/:type/add", wrap(async (req, res) => {
     const t = req.params.type;
@@ -452,7 +552,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     if (action === "delete") {
       const u = await usage();
       const n = u[t][key] || 0;
-      if (n) return bad(res, "/admin/categories", `"${items[i].label}" is still used by ${n} ${t === "event" ? "event" : "listing"}${n === 1 ? "" : "s"} or pending submission${n === 1 ? "" : "s"}. Move them to another ${TYPE_NAME[t]} first.`);
+      if (n) return bad(res, "/admin/categories", `"${items[i].label}" is still used by ${n} ${t === "event" ? "event" : t === "notice" ? "notice" : "listing"}${n === 1 ? "" : "s"} or pending submission${n === 1 ? "" : "s"}. Move them to another ${TYPE_NAME[t]} first.`);
       if (items.length === 1) return bad(res, "/admin/categories", "Keep at least one " + TYPE_NAME[t] + ".");
       const [gone] = items.splice(i, 1);
       await cats.save(t, items);

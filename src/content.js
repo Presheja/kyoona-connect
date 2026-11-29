@@ -66,4 +66,38 @@ async function directory() {
   return { listings, states };
 }
 
-module.exports = { decorate, allEvents, events, upcoming, event, allOrgs, directory, eventsByOrg };
+
+// ---------- Notice board ----------
+// A notice is live while status is "published" and expiresAt is in the future. Nothing deletes it; it just stops showing.
+const DAY = 86400000;
+function phoneDigits(p) {
+  let d = String(p || "").replace(/\D/g, "");
+  if (d.length === 10) d = "1" + d; // US number without country code
+  return d;
+}
+function ago(iso) {
+  const days = Math.floor((Date.now() - new Date(iso)) / DAY);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? days + " days ago" : days < 14 ? "1 week ago" : Math.floor(days / 7) + " weeks ago";
+}
+function decorateNotice(n) {
+  const now = Date.now(), exp = n.expiresAt ? new Date(n.expiresAt).getTime() : 0;
+  const d = n.eventDate ? new Date(n.eventDate + "T12:00:00") : null;
+  const digits = phoneDigits(n.phone);
+  return {
+    ...n,
+    live: n.status === "published" && exp > now,
+    expired: n.status === "published" && exp <= now,
+    daysLeft: Math.max(0, Math.ceil((exp - now) / DAY)),
+    postedAgo: ago(n.publishedAt || n.createdAt),
+    location: n.country === "UG" ? [n.town, "Uganda"].filter(Boolean).join(", ") : L.shortLocation(n),
+    eventLabel: d ? `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}` : "",
+    tel: digits ? "tel:+" + digits : "",
+    sms: digits ? "sms:+" + digits : "",
+    wa: digits && n.whatsapp ? "https://wa.me/" + digits : ""
+  };
+}
+const byNewest = (a, b) => String(b.publishedAt || b.createdAt).localeCompare(String(a.publishedAt || a.createdAt));
+async function allNotices() { return (await records.list("notice")).map(decorateNotice).sort(byNewest); }
+async function notices() { return (await allNotices()).filter(n => n.live); }
+async function notice(id) { const n = await records.get("notice", id); return n ? decorateNotice({ ...n, id }) : null; }
+module.exports = { decorate, allEvents, events, upcoming, event, allOrgs, directory, eventsByOrg, decorateNotice, allNotices, notices, notice };

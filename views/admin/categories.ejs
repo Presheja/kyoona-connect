@@ -66,6 +66,44 @@
   </div>
   <p class="muted cat-foot">A category that's still in use can't be deleted. Move its events or listings to another one first. Renaming is always safe, because everything already filed under it moves with it.</p>
 </section>
+<section class="adm-card cat-card">
+  <div class="card-head"><h2>Notice board categories</h2></div>
+  <p class="muted"><strong>Form wording</strong> is the hint people see when they post. <strong>Safety note</strong> shows on every notice in that category. <strong>Coming soon</strong> shows the category on the board, but nobody can post in it yet. <strong>Quiet</strong> gives it calm, muted styling, for bereavement.</p>
+  <div class="cat-list">
+    <div class="cat-row cat-nt cat-headrow"><span></span><span>Name</span><span>Form wording</span><span>Icon</span><span>Colour</span><span>In use</span><span></span></div>
+    <% ntCats.forEach((c, i) => { const n = used.notice[c.key] || 0; %>
+    <form class="cat-row cat-nt" method="post" action="/admin/categories/notice/<%= c.key %>">
+      <label class="fld"><span class="sr">Name</span><input name="label" value="<%= c.label %>" maxlength="40" required></label>
+      <label class="fld"><span class="sr">Form wording</span><input name="hint" value="<%= c.hint || '' %>" maxlength="80" placeholder="Optional"></label>
+      <label class="fld cat-icon"><span class="sr">Icon</span><span class="ic-prev"><%- icon(c.icon, 18) %></span><select name="icon"><% ICONS.forEach(k => { %><option value="<%= k %>" <%= c.icon === k ? 'selected' : '' %>><%= k %></option><% }) %></select></label>
+      <label class="fld cat-color"><span class="sr">Colour</span><span class="dot-prev" style="background:<%= (COLORS[c.color] || COLORS.purple).hex %>"></span><select name="color"><% Object.entries(COLORS).forEach(([k, v]) => { %><option value="<%= k %>" <%= c.color === k ? 'selected' : '' %>><%= v.name %></option><% }) %></select></label>
+      <small class="cat-use"><%= n %> notice<%= n === 1 ? '' : 's' %></small>
+      <span class="row-actions">
+        <button class="ab ab-indigo" name="action" value="save"><%- icon('check', 15) %>Save</button>
+        <button class="ab ab-danger" name="action" value="delete" aria-label="Delete" data-confirm-btn="Delete &quot;<%= c.label %>&quot;?"><%- icon('trash', 15) %></button>
+      </span>
+      <div class="cat-extra">
+        <label class="fld"><span class="sr">Safety note</span><input name="warning" value="<%= c.warning || '' %>" maxlength="300" placeholder="Safety note shown on these notices (optional)"></label>
+        <label class="chk"><input type="checkbox" name="soon" value="yes" <%= c.soon ? 'checked' : '' %>><span>Coming soon</span></label>
+        <label class="chk"><input type="checkbox" name="quiet" value="yes" <%= c.quiet ? 'checked' : '' %>><span>Quiet</span></label>
+      </div>
+      <span class="cat-move">
+        <button class="mv" name="action" value="up" <%= i === 0 ? 'disabled' : '' %> aria-label="Move up">&#9650;</button>
+        <button class="mv" name="action" value="down" <%= i === ntCats.length - 1 ? 'disabled' : '' %> aria-label="Move down">&#9660;</button>
+      </span>
+    </form>
+    <% }) %>
+    <form class="cat-row cat-nt cat-new" method="post" action="/admin/categories/notice/add">
+      <label class="fld"><span class="sr">New category name</span><input name="label" maxlength="40" placeholder="New category, e.g. Lost & found" required></label>
+      <label class="fld"><span class="sr">Form wording</span><input name="hint" maxlength="80" placeholder="Form wording"></label>
+      <label class="fld cat-icon"><span class="sr">Icon</span><span class="ic-prev"><%- icon('chat', 18) %></span><select name="icon"><% ICONS.forEach(k => { %><option value="<%= k %>" <%= k === 'chat' ? 'selected' : '' %>><%= k %></option><% }) %></select></label>
+      <label class="fld cat-color"><span class="sr">Colour</span><span class="dot-prev" style="background:<%= COLORS.teal.hex %>"></span><select name="color"><% Object.entries(COLORS).forEach(([k, v]) => { %><option value="<%= k %>" <%= k === 'teal' ? 'selected' : '' %>><%= v.name %></option><% }) %></select></label>
+      <span></span>
+      <span class="row-actions"><button class="ab ab-coral"><%- icon('plus', 15) %>Add</button></span>
+      <span class="cat-move"></span>
+    </form>
+  </div>
+</section>
 <script>
   const ICON_SVG = <%- JSON.stringify(Object.fromEntries(ICONS.map(k => [k, icon(k, 18)]))) %>;
   // Live preview of the icon and colour as you pick them

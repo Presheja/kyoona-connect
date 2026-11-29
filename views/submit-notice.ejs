@@ -1,0 +1,73 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const open = noticeCats.filter(c => !c.soon); %>
+<main class="page-shell form-page">
+  <div class="fp-intro">
+    <p class="eyebrow">Notice board</p>
+    <h1 class="display-title">POST A <span class="accent-coral">NOTICE.</span></h1>
+    <p class="lede">A job, a room, something for sale, a celebration, a fundraiser or sad news. Free. We check every notice before it goes up, usually within a day, and it comes down on its own when the time you pick runs out.</p>
+  </div>
+  <form class="join-card fp-form" method="post" action="/submit/notice" data-pub-form data-notice-form>
+    <%- include('partials/form-errors', { errors }) %>
+    <h3 class="fp-sec">The notice</h3>
+    <label class="field"><span>What kind of notice? *</span>
+      <select name="category" required data-nf-cat>
+        <% open.forEach(c => { %><option value="<%= c.key %>" <%= f.category === c.key ? 'selected' : '' %>><%= c.label %><%= c.hint ? ' (' + c.hint + ')' : '' %></option><% }) %>
+      </select></label>
+    <label class="field"><span>Headline *</span><input name="title" value="<%= f.title || '' %>" required maxlength="80" placeholder="e.g. Babysitter needed in Burlington"></label>
+    <label class="field"><span>Details *</span><textarea name="body" rows="6" required maxlength="1500" placeholder="Everything someone needs to know: what, when, who it's for, what's included."><%= f.body || '' %></textarea></label>
+
+    <div class="field-row" data-nf-when>
+      <label class="field"><span>Date</span><input type="date" name="eventDate" value="<%= f.eventDate || '' %>"><small>For a wedding, vigil, burial or fundraiser date.</small></label>
+      <label class="field"><span>Time</span><input name="eventTime" value="<%= f.eventTime || '' %>" maxlength="40" placeholder="6pm"></label>
+    </div>
+    <label class="field" data-nf-price><span data-nf-price-label>Price, rent or pay</span><input name="price" value="<%= f.price || '' %>" maxlength="40" placeholder="e.g. $400 a week, $800 a month, UGX 110M"></label>
+
+    <div class="field-row" data-nf-us>
+      <label class="field"><span data-nf-town-label>City / town *</span><input name="town" value="<%= f.town || '' %>" maxlength="80" placeholder="Burlington" data-nf-town></label>
+      <label class="field" data-nf-state><span>State *</span><%- include('partials/state-select', { value: f.state || '', fieldName: 'state', required: false }) %></label>
+    </div>
+
+    <div class="field"><span>Photos or flyer (up to 4)</span><%- include('partials/photo-upload', { name: 'photos', max: 4, label: 'Add photos', hint: 'A flyer works great. The first one is the cover.' }) %></div>
+
+    <h3 class="fp-sec">How people reach you</h3>
+    <div class="field-row">
+      <label class="field"><span>Name to show</span><input name="contactName" value="<%= f.contactName || '' %>" maxlength="60" placeholder="e.g. Sarah, or the family name" autocomplete="given-name"></label>
+      <label class="field"><span>Phone</span><input name="phone" value="<%= f.phone || '' %>" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="781-555-0199"></label>
+    </div>
+    <label class="consent nf-wa"><input type="checkbox" name="whatsapp" value="yes" <%= f.whatsapp ? 'checked' : '' %>><span>This number is on WhatsApp</span></label>
+    <label class="field"><span>Link</span><input name="link" value="<%= f.link || '' %>" maxlength="300" placeholder="GoFundMe, listing, flyer or Facebook post"><small>A phone number, a link, or both. The phone number shows on the notice.</small></label>
+
+    <div class="field"><span>Keep it up for</span>
+      <div class="nf-days">
+        <% [7, 14, 30].forEach(d => { %><label><input type="radio" name="days" value="<%= d %>" <%= String(f.days || 14) === String(d) ? 'checked' : '' %>><span><%= d %> days</span></label><% }) %>
+      </div>
+    </div>
+
+    <h3 class="fp-sec">About you</h3>
+    <label class="field"><span>Your email *</span><input type="email" name="email" value="<%= f.email || '' %>" required autocomplete="email"><small>Private. We use it to tell you when it's live, or if we have a question.</small></label>
+    <label class="consent"><input type="checkbox" name="agree" value="yes" required><span>This notice is true and mine to share. If it's housing, it doesn't say who can or can't rent (for example by race, religion, sex, family or disability).</span></label>
+    <input class="hp" type="text" name="website2" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn btn-primary btn-block" type="submit">Send for review <span class="arrow-circle"><%- icon('arrow', 15) %></span></button>
+  </form>
+</main>
+<script>
+  // Show only the fields that fit the kind of notice
+  (function () {
+    const f = document.querySelector("[data-notice-form]"); if (!f) return;
+    const sel = f.querySelector("[data-nf-cat]");
+    const PRICE = { jobs: "Pay", housing: "Rent", forsale: "Price", "uganda-land": "Price", fundraisers: "Goal" };
+    const DATED = ["celebrations", "bereavement", "fundraisers"];
+    const sync = () => {
+      const k = sel.value, ug = k === "uganda-land";
+      f.querySelector("[data-nf-when]").hidden = !DATED.includes(k);
+      f.querySelector("[data-nf-price]").hidden = !PRICE[k];
+      f.querySelector("[data-nf-price-label]").textContent = PRICE[k] || "Price";
+      f.querySelector("[data-nf-state]").hidden = ug;
+      f.querySelector("[data-nf-town-label]").textContent = ug ? "Area or district in Uganda *" : "City / town *";
+      f.querySelector("[data-nf-town]").placeholder = ug ? "Seguku, Wakiso" : "Burlington";
+    };
+    sel.addEventListener("change", sync); sync();
+  })();
+</script>
+<%- include('partials/footer') %>

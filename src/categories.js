@@ -24,13 +24,26 @@ const DEFAULTS = {
     { key: "family", label: "Family & kids", icon: "family", join: true },
     { key: "food", label: "Food & culture", icon: "food", join: true },
     { key: "convention", label: "Conventions & travel", icon: "convention", join: true },
-    { key: "business", label: "Business & networking", icon: "business", join: true }
+    { key: "business", label: "Business & networking", icon: "business", join: true },
+    { key: "singles", label: "Singles & dating events", icon: "heart", join: true }
   ],
   org: [
     { key: "community", label: "Association", plural: "Associations", hint: "Association or community group", color: "teal" },
     { key: "faith", label: "Church & fellowship", plural: "Churches", hint: "Church, mosque or fellowship", color: "purple" },
     { key: "food", label: "Food & business", plural: "Places to eat", hint: "Restaurant, food or Ugandan business", color: "coral" },
     { key: "groups", label: "Group", plural: "Groups", hint: "WhatsApp or Facebook group", color: "yellow" }
+  ],
+  // Notice board. warning = safety note shown on every notice in that category.
+  // soon = shown as "coming soon" (nobody can post yet). quiet = calm styling (bereavement).
+  notice: [
+    { key: "jobs", label: "Jobs & services", hint: "Babysitting, cleaning, braiding, catering, rides...", icon: "business", color: "teal", warning: "Kyoona Connect doesn't screen employers, workers or service providers. Meet somewhere safe and ask for references." },
+    { key: "housing", label: "Housing", hint: "Rooms, apartments and houses for rent", icon: "building", color: "purple", warning: "Never send a deposit before you've seen the place in person and met the landlord." },
+    { key: "forsale", label: "For sale", hint: "Things for sale in the US", icon: "tag", color: "coral", warning: "" },
+    { key: "uganda-land", label: "Land & property in Uganda", hint: "Land, plots and houses in Uganda", icon: "globe", color: "yellow", warning: "Kyoona Connect doesn't verify sellers, titles or land documents. Have a lawyer check the title and search at the land registry before you pay anything." },
+    { key: "celebrations", label: "Celebrations", hint: "Weddings, introductions, graduations, birthdays", icon: "star", color: "magenta", warning: "" },
+    { key: "fundraisers", label: "Fundraisers", hint: "Medical bills, school fees, repatriation, community projects", icon: "heart", color: "coral", warning: "Kyoona Connect doesn't collect or check donations. Give only through links and people you trust." },
+    { key: "bereavement", label: "Bereavement", hint: "Death announcements, vigils, burial and repatriation arrangements", icon: "users", color: "ink", quiet: true, warning: "" },
+    { key: "dating", label: "Dating", hint: "", icon: "heart", color: "magenta", soon: true, warning: "" }
   ]
 };
 const TYPES = Object.keys(DEFAULTS);
@@ -51,9 +64,9 @@ async function save(t, items) {
   cache[t] = items;
   await records.put("categories", t, { items });
 }
-// Inline CSS variables for an organization card or tile: style="<%= catStyle(key) %>"
-function style(key) {
-  const c = COLORS[(find("org", key) || {}).color] || COLORS.purple;
+// Inline CSS variables for a card or tile: style="<%= catStyle(key) %>" (organizations) or catStyle(key, "notice")
+function style(key, type = "org") {
+  const c = COLORS[(find(type, key) || {}).color] || COLORS.purple;
   return `--cat:${c.bg};--cat-text:${c.text}`;
 }
 

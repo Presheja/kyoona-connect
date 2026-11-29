@@ -55,6 +55,7 @@ app.use((req, res, next) => {
   res.locals.interests = cats.list("event");
   res.locals.joinInterests = cats.list("event").filter(c => c.join);
   res.locals.orgCats = cats.list("org");
+  res.locals.noticeCats = cats.list("notice");
   res.locals.catStyle = cats.style;
   res.locals.catLabel = cats.label;
   res.locals.icon = icon;
@@ -107,8 +108,31 @@ app.get(["/boston", "/cities/:slug"], (req, res) => res.redirect(301, "/find-you
 app.get("/find-your-people", wrap(async (req, res) => {
   const dir = await content.directory();
   res.render("city", {
-    dir,
+    dir, tab: "orgs", noticeCount: (await content.notices()).length,
     meta: { title: "Find your people — Kyoona Connect", description: "Ugandan associations, churches, food and community groups, starting in Greater Boston.", image: "/media/og-image.jpg" }
+  });
+}));
+
+// Notice board: the second tab of Find your people. ?cat=<key> filters (shareable links).
+app.get("/find-your-people/notices", wrap(async (req, res) => {
+  const all = await content.notices();
+  const cat = cats.find("notice", req.query.cat) ? req.query.cat : "";
+  const counts = {};
+  all.forEach(n => { counts[n.category] = (counts[n.category] || 0) + 1; });
+  const current = cat ? cats.find("notice", cat) : null;
+  res.render("notices", {
+    tab: "notices", list: cat ? all.filter(n => n.category === cat) : all, cat, current, counts, total: all.length,
+    orgCount: (await content.directory()).listings.length,
+    meta: { title: (current ? current.label + " — " : "") + "Notice board — Kyoona Connect", description: "Jobs, rooms, celebrations, fundraisers and announcements from Ugandans in the diaspora.", image: "/media/og-image.jpg" }
+  });
+}));
+app.get("/notices/:id", wrap(async (req, res, next) => {
+  const n = await content.notice(req.params.id);
+  if (!n || !(n.live || n.expired)) return next();
+  const cat = cats.find("notice", n.category) || {};
+  res.render("notice", {
+    n, cat,
+    meta: { title: `${n.title} — Kyoona Connect`, description: (n.location ? n.location + ". " : "") + String(n.body || "").slice(0, 150), image: (n.images || [])[0] || "/media/og-image.jpg", noindex: n.expired }
   });
 }));
 

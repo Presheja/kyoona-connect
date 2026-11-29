@@ -1,0 +1,61 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%
+  const shown = noticeCats.filter(c => c.soon || counts[c.key]);
+%>
+<main>
+  <section class="org-hero nb-hero">
+    <div class="shell">
+      <p class="eyebrow">Find your people</p>
+      <h1 class="org-title">Find your <span class="accent-coral">people.</span></h1>
+      <p class="org-sub">Jobs, rooms, celebrations, fundraisers and news from Ugandans in the diaspora. Posted by the community, checked by us, gone when it's out of date.</p>
+    </div>
+  </section>
+  <%- include('partials/fyp-tabs', { tab, orgCount, noticeCount: total }) %>
+
+  <section class="shell nb-body">
+    <div class="nb-top">
+      <label class="org-search nb-search"><%- icon('search', 16) %><input type="search" placeholder="Search notices..." data-nb-search aria-label="Search notices"></label>
+      <a class="btn btn-primary nb-post" href="/submit/notice<%= cat && current && !current.soon ? '?cat=' + cat : '' %>"><%- icon('plus', 16) %>Post a notice</a>
+    </div>
+
+    <div class="nb-chips" role="list">
+      <a role="listitem" class="nb-chip <%= !cat ? 'on' : '' %>" href="/find-your-people/notices">All<% if (total) { %> <span><%= total %></span><% } %></a>
+      <% shown.forEach(c => { %>
+      <a role="listitem" class="nb-chip <%= cat === c.key ? 'on' : '' %> <%= c.soon ? 'is-soon' : '' %>" href="/find-your-people/notices?cat=<%= c.key %>" style="<%= catStyle(c.key, 'notice') %>"><%- icon(c.icon, 14) %><%= c.label %><% if (c.soon) { %> <em>soon</em><% } else { %> <span><%= counts[c.key] %></span><% } %></a>
+      <% }) %>
+    </div>
+
+    <% if (current && current.soon) { %>
+      <div class="nb-soon">
+        <span class="nb-soon-ic"><%- icon(current.icon, 28) %></span>
+        <h2><%= current.label %> is coming soon.</h2>
+        <p>We're building this one carefully, because meeting someone should feel safe. Join Kyoona Connect, tick <b>Singles &amp; dating events</b>, and you'll be the first to hear when it opens, plus any singles mixers before then.</p>
+        <%- include('partials/join-form', { form: { interests: ['singles'] } }) %>
+      </div>
+    <% } else if (!list.length) { %>
+      <div class="nb-empty">
+        <h2><%= current ? 'No ' + current.label.toLowerCase() + ' notices right now.' : 'The board is empty right now.' %></h2>
+        <p>Looking for a babysitter, a room, or sharing good news? Post it here and it stays easy to find, without getting buried in a group chat.</p>
+        <a class="btn btn-primary" href="/submit/notice<%= cat ? '?cat=' + cat : '' %>">Post the first one <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+      </div>
+    <% } else { %>
+      <% if (current && current.warning) { %><p class="nb-warn"><%- icon('eye', 15) %><%= current.warning %></p><% } %>
+      <div class="nb-list" data-nb-list>
+        <% list.forEach(n => { const c = noticeCats.find(x => x.key === n.category) || {}; %>
+        <a class="nb-card <%= c.quiet ? 'is-quiet' : '' %>" href="/notices/<%= n.id %>" style="<%= catStyle(n.category, 'notice') %>" data-text="<%= (n.title + ' ' + n.body + ' ' + n.location + ' ' + (c.label || '')).toLowerCase() %>">
+          <span class="nb-pic" <% if ((n.images || [])[0]) { %>style="background-image:url('<%= n.images[0] %>')"<% } %>><% if (!(n.images || [])[0]) { %><%- icon(c.icon || 'chat', 26) %><% } %></span>
+          <span class="nb-txt">
+            <span class="nb-cat"><%= c.label || n.category %></span>
+            <strong class="nb-title"><%= n.title %></strong>
+            <span class="nb-meta"><%= [n.eventLabel, n.location].filter(Boolean).join(' · ') %></span>
+            <span class="nb-foot"><% if (n.price) { %><b><%= n.price %></b><% } %><small><%= n.postedAgo %></small></span>
+          </span>
+        </a>
+        <% }) %>
+      </div>
+      <p class="nb-none" data-nb-none hidden>Nothing matches that search.</p>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/footer') %>

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= meta.title %></title>
+  <% if (meta.noindex) { %><meta name="robots" content="noindex"><% } %>
   <meta name="description" content="<%= meta.description %>">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kyoona Connect">
@@ -17,7 +18,7 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#25105a">
   <link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/site.css?v=13">
-  <script src="/js/site.js?v=9" defer></script>
+  <link rel="stylesheet" href="/css/site.css?v=15">
+  <script src="/js/site.js?v=10" defer></script>
 </head>
 <body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
