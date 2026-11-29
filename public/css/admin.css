@@ -314,3 +314,6 @@ h2{margin:0 0 1rem;font-size:1.02rem;color:var(--indigo)}
 .cat-extra .fld{flex:1}
 .cat-extra .chk{flex:none}
 @media (max-width:1100px){.cat-nt{grid-template-columns:1fr 1fr}.cat-extra{grid-column:1 / -1;flex-wrap:wrap}}
+
+[data-an-place][hidden],[data-an-zip][hidden],[data-an-online-row][hidden]{display:none}
+[data-an-mapcheck][hidden]{display:none}

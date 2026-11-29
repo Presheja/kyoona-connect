@@ -3,6 +3,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const L = require("./location");
+const NF = require("./notice-fields");
 
 const LIMITS = { short: 120, long: 2000 };
 const clean = (v, n = LIMITS.short) => String(v || "").trim().slice(0, n);
@@ -126,25 +127,19 @@ module.exports = function submissionsRouter({ records, content, mailer, cats, CO
     const b = req.body;
     if (b.website2) return res.redirect("/submit/thanks?t=notice");
     const c = cats.find("notice", b.category);
-    const ug = b.category === "uganda-land";
     const f = {
       category: c && !c.soon ? c.key : "", title: clean(b.title, 80), body: clean(b.body, 1500),
       eventDate: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || "") ? b.eventDate : "", eventTime: clean(b.eventTime, 40), price: clean(b.price, 40),
-      contactName: clean(b.contactName, 60), phone: clean(b.phone, 40), whatsapp: b.whatsapp === "yes", link: b.link ? urlish(b.link) : "",
+      contactName: clean(b.contactName, 60), phone: clean(b.phone, 40), whatsapp: b.whatsapp === "yes",
       days: [7, 14, 30].includes(Number(b.days)) ? Number(b.days) : 14, email: clean(b.email)
     };
     const errors = [];
     if (!f.category) errors.push("Pick what kind of notice it is.");
     if (!f.title) errors.push("Add a headline.");
     if (!f.body) errors.push("Add the details.");
-    if (ug) {
-      f.town = clean(b.town, 80); f.state = ""; f.country = "UG";
-      if (!f.town) errors.push("Which area or district in Uganda is it in?");
-    } else {
-      const { loc, errors: le } = L.fromForm({ town: b.town, state: b.state }, { requireTownState: true });
-      f.town = loc.town; f.state = loc.state; f.country = "";
-      errors.push(...le);
-    }
+    const where = NF.parse(b);
+    Object.assign(f, where.fields);
+    errors.push(...where.errors);
     if (!f.phone && !f.link) errors.push("Add a phone number or a link so people can reach you.");
     if (f.phone && f.phone.replace(/\D/g, "").length < 10) errors.push("Check the phone number. Include the area code.");
     if (!emailOk(f.email)) errors.push("Add your email so we can tell you when it's live.");

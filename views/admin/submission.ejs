@@ -27,9 +27,9 @@
           <dt>Details</dt><dd class="pre"><%= d.body %></dd>
           <% if (d.eventDate) { %><dt>Date</dt><dd><%= d.eventDate %><%= d.eventTime ? ' · ' + d.eventTime : '' %></dd><% } %>
           <% if (d.price) { %><dt>Price / pay</dt><dd><%= d.price %></dd><% } %>
-          <dt>Where</dt><dd><%= [d.town, d.state || (d.country === 'UG' ? 'Uganda' : '')].filter(Boolean).join(', ') %></dd>
+          <dt>Where</dt><dd><%= d.online ? 'Online' + (d.town ? ' · ' + [d.town, d.state].filter(Boolean).join(', ') : '') : [d.placeName, d.address, d.town, [d.state, d.zip].filter(Boolean).join(' ') || (d.country === 'UG' ? 'Uganda' : '')].filter(Boolean).join(', ') %></dd>
           <dt>Contact shown</dt><dd><%= [d.contactName, d.phone, d.whatsapp ? 'on WhatsApp' : ''].filter(Boolean).join(' · ') || '—' %></dd>
-          <dt>Link</dt><dd><% if (d.link) { %><a class="link" href="<%= d.link %>" target="_blank" rel="noopener"><%= d.link %></a><% } else { %>—<% } %></dd>
+          <dt>Links</dt><dd><% [d.link, d.link2].filter(Boolean).forEach(u => { %><a class="link" href="<%= u %>" target="_blank" rel="noopener"><%= u %></a><br><% }) %><%= d.link ? '' : '—' %></dd>
           <dt>Keep up for</dt><dd><%= d.days %> days</dd>
         </dl>
         <% if ((d.images || []).length) { %><div class="sub-imgs"><% d.images.forEach(src => { %><img class="sub-img" src="<%= src %>" alt=""><% }) %></div><% } %>

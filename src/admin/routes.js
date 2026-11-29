@@ -3,6 +3,7 @@ const express = require("express");
 const crypto = require("crypto");
 const PAGES = require("./pages");
 const L = require("../location");
+const NF = require("../notice-fields");
 
 module.exports = function adminRouter({ store, records, content, mailer, cats, CITIES, SITE, CONTACT, SECRET, ADMIN_PASSWORD }) {
   const r = express.Router();
@@ -143,7 +144,9 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       const now = new Date();
       await records.put("notice", id, {
         category: d.category, title: d.title, body: d.body, eventDate: d.eventDate || "", eventTime: d.eventTime || "", price: d.price || "",
-        town: d.town || "", state: d.state || "", country: d.country || "", contactName: d.contactName || "", phone: d.phone || "", whatsapp: !!d.whatsapp, link: d.link || "",
+        online: !!d.online, placeName: d.placeName || "", address: d.address || "", town: d.town || "", state: d.state || "", zip: d.zip || "", country: d.country || "",
+        contactName: d.contactName || "", phone: d.phone || "", whatsapp: !!d.whatsapp,
+        link: d.link || "", linkLabel: d.linkLabel || "", link2: d.link2 || "", link2Label: d.link2Label || "",
         images: d.images || [], submitterEmail: d.email || s.submitter.email || "", status: "published",
         createdAt: s.at, publishedAt: now.toISOString(), expiresAt: new Date(now.getTime() + (d.days || 14) * 86400000).toISOString(), fromSubmission: s.id
       });
@@ -417,8 +420,9 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     id += "-" + crypto.randomBytes(2).toString("hex"); // short random tail so links can't be guessed in order
     return id;
   }
-  const blankNotice = () => ({ category: cats.list("notice").find(c => !c.soon).key, title: "", body: "", eventDate: "", eventTime: "", price: "", town: "", state: "MA", country: "",
-    contactName: "", phone: "", whatsapp: false, link: "", images: [], submitterEmail: "", status: "published", expiresAt: new Date(Date.now() + 14 * DAY).toISOString() });
+  const blankNotice = () => ({ category: cats.list("notice").find(c => !c.soon).key, title: "", body: "", eventDate: "", eventTime: "", price: "",
+    online: false, placeName: "", address: "", town: "", state: "MA", zip: "", country: "",
+    contactName: "", phone: "", whatsapp: false, link: "", linkLabel: "", link2: "", link2Label: "", images: [], submitterEmail: "", status: "published", expiresAt: new Date(Date.now() + 14 * DAY).toISOString() });
   r.get("/notices", wrap(async (req, res) => {
     const all = await content.allNotices();
     const f = ["live", "expired", "hidden", "all"].includes(req.query.f) ? req.query.f : "live";
@@ -441,13 +445,8 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     const c = cats.find("notice", b.category);
     if (!c) return fail(res, back, "Pick a category.");
     if (!String(b.title || "").trim()) return fail(res, back, "Add a headline.");
-    const ug = c.key === "uganda-land";
-    let loc = { town: String(b.town || "").trim().slice(0, 80), state: "" };
-    if (!ug) {
-      const r2 = L.fromForm({ town: b.town, state: b.state }, { requireTownState: true });
-      if (r2.errors.length) return fail(res, back, r2.errors.join(" "));
-      loc = { town: r2.loc.town, state: r2.loc.state };
-    } else if (!loc.town) return fail(res, back, "Add the area or district in Uganda.");
+    const where = NF.parse({ ...b, category: c.key });
+    if (where.errors.length) return fail(res, back, where.errors.join(" "));
     const old = b.id ? await records.get("notice", b.id) : null;
     const id = old ? b.id : await newNoticeId(b.title);
     const exp = /^\d{4}-\d{2}-\d{2}$/.test(b.expiresOn || "") ? new Date(b.expiresOn + "T23:59:00").toISOString() : new Date(Date.now() + 14 * DAY).toISOString();
@@ -456,8 +455,8 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       ...(old || {}),
       category: c.key, title: String(b.title).trim().slice(0, 80), body: String(b.body || "").trim().slice(0, 1500),
       eventDate: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || "") ? b.eventDate : "", eventTime: String(b.eventTime || "").trim().slice(0, 40), price: String(b.price || "").trim().slice(0, 40),
-      ...loc, country: ug ? "UG" : "",
-      contactName: String(b.contactName || "").trim().slice(0, 60), phone: String(b.phone || "").trim().slice(0, 40), whatsapp: b.whatsapp === "yes", link: toUrl(b.link),
+      ...where.fields,
+      contactName: String(b.contactName || "").trim().slice(0, 60), phone: String(b.phone || "").trim().slice(0, 40), whatsapp: b.whatsapp === "yes",
       images: await keepImages(b.images, 4), submitterEmail: String(b.submitterEmail || "").trim(),
       status: b.status === "hidden" ? "hidden" : "published", expiresAt: exp,
       createdAt: (old && old.createdAt) || now, publishedAt: (old && old.publishedAt) || now, updatedAt: now
@@ -484,8 +483,8 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
   }));
   r.get("/notices.csv", wrap(async (req, res) => {
     const rows = await content.allNotices();
-    const head = ["id", "category", "title", "city", "state", "country", "price", "event_date", "phone", "whatsapp", "link", "status", "live", "published", "expires", "photos"];
-    const csv = [head.join(",")].concat(rows.map(n => [n.id, n.category, n.title, n.town, n.state, n.country, n.price, n.eventDate, n.phone, n.whatsapp ? "yes" : "no", n.link, n.status, n.live ? "yes" : "no", n.publishedAt, n.expiresAt, (n.images || []).length].map(csvCell).join(","))).join("\n");
+    const head = ["id", "category", "title", "online", "place_name", "street", "city", "state", "zip", "country", "price", "event_date", "phone", "whatsapp", "link", "link_2", "status", "live", "published", "expires", "photos"];
+    const csv = [head.join(",")].concat(rows.map(n => [n.id, n.category, n.title, n.online ? "yes" : "no", n.placeName, n.address, n.town, n.state, n.zip, n.country, n.price, n.eventDate, n.phone, n.whatsapp ? "yes" : "no", n.link, n.link2, n.status, n.live ? "yes" : "no", n.publishedAt, n.expiresAt, (n.images || []).length].map(csvCell).join(","))).join("\n");
     res.set("Content-Type", "text/csv; charset=utf-8").set("Content-Disposition", 'attachment; filename="kyoona-notices.csv"').send(csv);
   }));
 

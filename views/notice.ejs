@@ -19,9 +19,17 @@
       <h1 class="nt-title"><%= n.title %></h1>
       <ul class="nt-facts">
         <% if (n.eventLabel) { %><li><%- icon('calendar', 16) %><%= n.eventLabel %><%= n.eventTime ? ' · ' + n.eventTime : '' %></li><% } %>
-        <% if (n.location) { %><li><%- icon('pin', 16) %><%= n.location %></li><% } %>
+        <% const hasPlace = !n.online && (n.placeName || n.address); %>
+        <% if (n.online) { %><li><%- icon('globe', 16) %>Online</li><% } else if (!hasPlace && n.location) { %><li><%- icon('pin', 16) %><%= n.location %></li><% } %>
         <% if (n.price) { %><li class="nt-price"><%= n.price %></li><% } %>
       </ul>
+      <% if (hasPlace) { %>
+      <div class="nt-where">
+        <%- icon('pin', 18) %>
+        <div><% if (n.placeName) { %><strong><%= n.placeName %></strong><% } %><span><%= [n.address, n.country === 'UG' ? [n.town, 'Uganda'].filter(Boolean).join(', ') : [n.town, [n.state, n.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).join(', ') %></span></div>
+        <% if (n.mapLink) { %><a class="btn nt-ghost" href="<%= n.mapLink %>" target="_blank" rel="noopener"><%- icon('pin', 15) %>Open in Maps</a><% } %>
+      </div>
+      <% } %>
       <div class="nt-text"><%= n.body %></div>
 
       <% if (n.live) { %>
@@ -30,7 +38,7 @@
         <div class="nt-btns">
           <% if (n.wa) { %><a class="btn nt-wa" href="<%= n.wa %>" target="_blank" rel="noopener"><%- icon('chat', 17) %>WhatsApp</a><% } %>
           <% if (n.tel) { %><a class="btn btn-primary" href="<%= n.tel %>"><%- icon('phone', 17) %>Call <%= n.phone %></a><a class="btn nt-ghost" href="<%= n.sms %>"><%- icon('chat', 17) %>Text</a><% } %>
-          <% if (n.link) { %><a class="btn nt-ghost" href="<%= n.link %>" target="_blank" rel="noopener"><%- icon('external', 16) %><%= n.category === 'fundraisers' ? 'Give / learn more' : 'More details' %></a><% } %>
+          <% n.links.forEach(l => { %><a class="btn nt-ghost" href="<%= l.url %>" target="_blank" rel="noopener"><%- icon('external', 16) %><%= l.label %></a><% }) %>
         </div>
         <p class="nt-mention">Say you saw it on Kyoona Connect.</p>
       </div>

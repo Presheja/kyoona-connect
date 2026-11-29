@@ -16,10 +16,23 @@
         <label class="fld"><span>Time</span><input name="eventTime" value="<%= n.eventTime %>" maxlength="40" placeholder="6pm"></label>
         <span></span>
       </div>
-      <div class="row2">
-        <label class="fld"><span data-an-town><%= ug ? 'Area or district in Uganda *' : 'City / town *' %></span><input name="town" value="<%= n.town %>" maxlength="80"></label>
-        <label class="fld" data-an-state <%= ug ? 'hidden' : '' %>><span>State *</span><%- include('../partials/state-select', { value: n.state || '', fieldName: 'state' }) %></label>
+    </section>
+
+    <section class="adm-card fsec">
+      <h2>Where</h2>
+      <label class="chk" data-an-online-row <%= ug ? 'hidden' : '' %>><input type="checkbox" name="online" value="yes" <%= n.online ? 'checked' : '' %> data-an-online><span>Online only<small>Zoom, Google Meet and so on. Put the meeting link under Links.</small></span></label>
+      <div data-an-place <%= n.online ? 'hidden' : '' %>>
+        <div class="row2">
+          <label class="fld"><span>Place / venue name</span><input name="placeName" value="<%= n.placeName %>" maxlength="120" placeholder="Multi Professional Consultants LLC"></label>
+          <label class="fld"><span>Street address</span><input name="address" value="<%= n.address %>" maxlength="160" placeholder="703 Main St"></label>
+        </div>
       </div>
+      <div class="row3 loc-row">
+        <label class="fld"><span data-an-town><%= ug ? 'Area or district in Uganda *' : 'City / town' + (n.online ? '' : ' *') %></span><input name="town" value="<%= n.town %>" maxlength="80"></label>
+        <label class="fld" data-an-state <%= ug ? 'hidden' : '' %>><span data-an-state-label>State<%= n.online ? '' : ' *' %></span><%- include('../partials/state-select', { value: n.state || '', fieldName: 'state' }) %></label>
+        <label class="fld" data-an-zip <%= ug || n.online ? 'hidden' : '' %>><span>ZIP</span><input name="zip" value="<%= n.zip %>" maxlength="10" inputmode="numeric" pattern="\d{4,5}(-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d" title="5-digit ZIP, like 02451" placeholder="02451"></label>
+      </div>
+      <% if (!isNew && n.mapLink) { %><p class="map-check" data-an-mapcheck><a class="link" href="<%= n.mapLink %>" target="_blank" rel="noopener">Check this location in Google Maps</a></p><% } %>
     </section>
 
     <section class="adm-card fsec">
@@ -39,7 +52,14 @@
         <label class="fld"><span>Phone</span><input name="phone" value="<%= n.phone %>" maxlength="40"></label>
         <label class="chk"><input type="checkbox" name="whatsapp" value="yes" <%= n.whatsapp ? 'checked' : '' %>><span>On WhatsApp</span></label>
       </div>
-      <label class="fld"><span>Link</span><input name="link" value="<%= n.link %>" placeholder="https://"></label>
+      <div class="row2">
+        <label class="fld"><span>Link</span><input name="link" value="<%= n.link %>" placeholder="https://"></label>
+        <label class="fld"><span>Button text</span><input name="linkLabel" value="<%= n.linkLabel %>" maxlength="30" placeholder="Automatic, e.g. Join on Zoom"></label>
+      </div>
+      <div class="row2">
+        <label class="fld"><span>Second link</span><input name="link2" value="<%= n.link2 %>" placeholder="https://"></label>
+        <label class="fld"><span>Button text</span><input name="link2Label" value="<%= n.link2Label %>" maxlength="30" placeholder="Website"></label>
+      </div>
       <label class="fld"><span>Poster's email <small class="muted">(private)</small></span><input type="email" name="submitterEmail" value="<%= n.submitterEmail %>"></label>
     </section>
   </div>
@@ -58,11 +78,18 @@
   // Uganda land has no US state: switch the location fields
   (function () {
     const f = document.querySelector("[data-admin-notice]"), sel = f.querySelector("[data-an-cat]");
-    sel.addEventListener("change", () => {
-      const ug = sel.value === "uganda-land";
+    const online = f.querySelector("[data-an-online]");
+    const sync = () => {
+      const ug = sel.value === "uganda-land", on = !ug && online.checked;
+      f.querySelector("[data-an-online-row]").hidden = ug;
+      f.querySelector("[data-an-place]").hidden = on;
       f.querySelector("[data-an-state]").hidden = ug;
-      f.querySelector("[data-an-town]").textContent = ug ? "Area or district in Uganda *" : "City / town *";
-    });
+      f.querySelector("[data-an-zip]").hidden = ug || on;
+      f.querySelector("[data-an-town]").textContent = ug ? "Area or district in Uganda *" : on ? "City / town" : "City / town *";
+      f.querySelector("[data-an-state-label]").textContent = on ? "State" : "State *";
+      const mc = f.querySelector("[data-an-mapcheck]"); if (mc) mc.hidden = on;
+    };
+    sel.addEventListener("change", sync); online.addEventListener("change", sync);
   })();
 </script>
 <%- include('partials/bottom') %>

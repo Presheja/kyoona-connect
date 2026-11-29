@@ -23,9 +23,16 @@
     </div>
     <label class="field" data-nf-price><span data-nf-price-label>Price, rent or pay</span><input name="price" value="<%= f.price || '' %>" maxlength="40" placeholder="e.g. $400 a week, $800 a month, UGX 110M"></label>
 
-    <div class="field-row" data-nf-us>
+    <h3 class="fp-sec">Where</h3>
+    <label class="consent nf-online" data-nf-online-row><input type="checkbox" name="online" value="yes" <%= f.online ? 'checked' : '' %> data-nf-online><span>It's online only (Zoom, Google Meet...)</span></label>
+    <div data-nf-place>
+      <label class="field"><span>Place or venue name</span><input name="placeName" value="<%= f.placeName || '' %>" maxlength="120" placeholder="e.g. St. Mary's Parish hall"></label>
+      <label class="field"><span>Street address</span><input name="address" value="<%= f.address || '' %>" maxlength="160" placeholder="703 Main St" autocomplete="address-line1"><small>Optional. Add it if people should come to a place.</small></label>
+    </div>
+    <div class="field-row three">
       <label class="field"><span data-nf-town-label>City / town *</span><input name="town" value="<%= f.town || '' %>" maxlength="80" placeholder="Burlington" data-nf-town></label>
-      <label class="field" data-nf-state><span>State *</span><%- include('partials/state-select', { value: f.state || '', fieldName: 'state', required: false }) %></label>
+      <label class="field" data-nf-state><span data-nf-state-label>State *</span><%- include('partials/state-select', { value: f.state || '', fieldName: 'state', required: false }) %></label>
+      <label class="field" data-nf-zip><span>ZIP</span><input name="zip" value="<%= f.zip || '' %>" maxlength="10" inputmode="numeric" pattern="\d{4,5}(-\d{4})?|[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d" title="5-digit ZIP, like 02451" placeholder="02451"></label>
     </div>
 
     <div class="field"><span>Photos or flyer (up to 4)</span><%- include('partials/photo-upload', { name: 'photos', max: 4, label: 'Add photos', hint: 'A flyer works great. The first one is the cover.' }) %></div>
@@ -36,7 +43,11 @@
       <label class="field"><span>Phone</span><input name="phone" value="<%= f.phone || '' %>" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="781-555-0199"></label>
     </div>
     <label class="consent nf-wa"><input type="checkbox" name="whatsapp" value="yes" <%= f.whatsapp ? 'checked' : '' %>><span>This number is on WhatsApp</span></label>
-    <label class="field"><span>Link</span><input name="link" value="<%= f.link || '' %>" maxlength="300" placeholder="GoFundMe, listing, flyer or Facebook post"><small>A phone number, a link, or both. The phone number shows on the notice.</small></label>
+    <div class="field-row">
+      <label class="field"><span>Link</span><input name="link" value="<%= f.link || '' %>" maxlength="300" placeholder="Zoom, GoFundMe, website..."></label>
+      <label class="field"><span>Second link</span><input name="link2" value="<%= f.link2 || '' %>" maxlength="300" placeholder="Optional"></label>
+    </div>
+    <p class="nf-note">A phone number, a link, or both. Zoom and GoFundMe links get a matching button automatically.</p>
 
     <div class="field"><span>Keep it up for</span>
       <div class="nf-days">
@@ -63,11 +74,16 @@
       f.querySelector("[data-nf-when]").hidden = !DATED.includes(k);
       f.querySelector("[data-nf-price]").hidden = !PRICE[k];
       f.querySelector("[data-nf-price-label]").textContent = PRICE[k] || "Price";
+      const on = !ug && f.querySelector("[data-nf-online]").checked;
+      f.querySelector("[data-nf-online-row]").hidden = ug;
+      f.querySelector("[data-nf-place]").hidden = on;
+      f.querySelector("[data-nf-zip]").hidden = ug || on;
       f.querySelector("[data-nf-state]").hidden = ug;
-      f.querySelector("[data-nf-town-label]").textContent = ug ? "Area or district in Uganda *" : "City / town *";
+      f.querySelector("[data-nf-state-label]").textContent = on ? "State" : "State *";
+      f.querySelector("[data-nf-town-label]").textContent = ug ? "Area or district in Uganda *" : on ? "City / town" : "City / town *";
       f.querySelector("[data-nf-town]").placeholder = ug ? "Seguku, Wakiso" : "Burlington";
     };
-    sel.addEventListener("change", sync); sync();
+    sel.addEventListener("change", sync); f.querySelector("[data-nf-online]").addEventListener("change", sync); sync();
   })();
 </script>
 <%- include('partials/footer') %>

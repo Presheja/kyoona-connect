@@ -1,6 +1,7 @@
 // Public-facing content, read from the records the admin portal manages.
 const records = require("./records");
 const L = require("./location");
+const NF = require("./notice-fields");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -89,7 +90,10 @@ function decorateNotice(n) {
     expired: n.status === "published" && exp <= now,
     daysLeft: Math.max(0, Math.ceil((exp - now) / DAY)),
     postedAgo: ago(n.publishedAt || n.createdAt),
-    location: n.country === "UG" ? [n.town, "Uganda"].filter(Boolean).join(", ") : L.shortLocation(n),
+    location: n.online ? "Online" : n.country === "UG" ? [n.town, "Uganda"].filter(Boolean).join(", ") : L.shortLocation(n),
+    fullAddress: n.online ? "" : n.country === "UG" ? [n.placeName, n.address, n.town, "Uganda"].filter(Boolean).join(", ") : L.fullAddress(n),
+    mapLink: !n.online && (n.placeName || n.address) ? (n.country === "UG" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([n.placeName, n.address, n.town, "Uganda"].filter(Boolean).join(", ")) : L.mapUrl(n, n.title)) : "",
+    links: [[n.link, n.linkLabel], [n.link2, n.link2Label]].filter(([u]) => u).map(([url, label]) => ({ url, label: NF.linkLabel(url, label, n.category) })),
     eventLabel: d ? `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}` : "",
     tel: digits ? "tel:+" + digits : "",
     sms: digits ? "sms:+" + digits : "",
