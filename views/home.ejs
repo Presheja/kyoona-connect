@@ -15,15 +15,16 @@
 
     <div class="hero-inner">
       <div class="hero-copy">
-        <div class="hero-kicker">Ugandans in Boston &amp; beyond</div>
-        <h1>
+        <%# The H1 carries the words people search for. The big shout below is the visual headline. %>
+        <h1 class="hero-kicker">Ugandan events, communities, business, and more in Massachusetts</h1>
+        <p class="hero-shout">
           <span class="reveal">WELL...</span>
           <span class="reveal accent-coral">WHAT ARE WE</span>
           <span class="reveal">DOING NEXT<span class="accent-dot">?</span></span>
-        </h1>
+        </p>
         <p class="hero-tagline"><strong>You can stay home.</strong> But there are places to be, people to see, and stories you don't want explained later. Don't ask for pictures. <strong>Monday will still come.</strong></p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#join">Join the community <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+          <a class="btn btn-primary" href="#join">Join free <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
           <a class="btn btn-ghost" href="/events">See what's coming</a>
         </div>
       </div>
@@ -53,8 +54,9 @@
     </div>
   </div>
 
-  <!-- EVENTS -->
-  <section class="section">
+  <!-- EVENTS: three compact cards (picked in admin, then the soonest) -->
+  <% if (homeEvents.length) { %>
+  <section class="section home-block">
     <div class="shell">
       <div class="section-head">
         <div>
@@ -63,14 +65,57 @@
         </div>
         <a class="text-link big-link" href="/events">All events <%- icon('arrow', 15) %></a>
       </div>
-      <div class="events-grid">
-        <% upcoming.forEach(ev => { %><%- include('partials/event-card', { ev }) %><% }) %>
-        <% past.forEach(ev => { %>
-          <div class="missed-wrap">
-            <%- include('partials/event-card', { ev }) %>
-            <p class="missed-note"><span class="script-inline">Missed it?</span> Join the community and the next one won't sneak past you.</p>
-          </div>
+      <div class="hx-events">
+        <% homeEvents.forEach(ev => { %>
+        <a class="hx-ev" href="/events/<%= ev.slug %>">
+          <span class="hx-ev-pic art-<%= ev.art %>" <% if (ev.image) { %>style="background-image:url('<%= ev.image %>')"<% } %>>
+            <span class="hx-date"><% if (ev.dateConfirmed) { %><b><%= ev.day %></b><%= ev.month %><% } else { %><b>TBC</b><%= ev.month %><% } %></span>
+          </span>
+          <span class="hx-ev-txt">
+            <strong><%= ev.title %></strong>
+            <span><%= [ev.dateConfirmed ? ev.dateLabel : 'Date TBC', ev.time].filter(Boolean).join(' · ') %></span>
+            <span><%= [ev.venue, ev.location].filter(Boolean).join(' · ') %></span>
+            <% if (ev.price) { %><em><%= ev.price %></em><% } %>
+          </span>
+        </a>
         <% }) %>
+      </div>
+      <a class="btn btn-ink hx-more" href="/events">See all events <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+    </div>
+  </section>
+  <% } %>
+
+  <!-- NOTICE BOARD: only notices put on the home page in admin -->
+  <section class="section home-block hx-notices-sec">
+    <div class="shell">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Notice board</p>
+          <h2 class="section-title">ASK THE <span class="accent-coral">COMMUNITY.</span></h2>
+        </div>
+        <a class="text-link big-link" href="/find-your-people">All notices <%- icon('arrow', 15) %></a>
+      </div>
+      <% if (homeNotices.length) { %>
+      <div class="nb-list">
+        <% homeNotices.forEach(n => { const c = noticeCats.find(x => x.key === n.category) || {}; %>
+        <a class="nb-card <%= c.quiet ? 'is-quiet' : '' %>" href="/notices/<%= n.id %>" style="<%= catStyle(n.category, 'notice') %>">
+          <span class="nb-pic" <% if ((n.images || [])[0]) { %>style="background-image:url('<%= n.images[0] %>')"<% } %>><% if (!(n.images || [])[0]) { %><%- icon(c.icon || 'chat', 26) %><% } %></span>
+          <span class="nb-txt">
+            <span class="nb-cat"><%= c.label || n.category %></span>
+            <strong class="nb-title"><%= n.title %></strong>
+            <span class="nb-meta"><%= [n.eventLabel, n.location].filter(Boolean).join(' · ') %></span>
+            <span class="nb-foot"><% if (n.price) { %><b><%= n.price %></b><% } %><small><%= n.postedAgo %></small></span>
+          </span>
+        </a>
+        <% }) %>
+      </div>
+      <% } %>
+      <div class="hx-strip">
+        <p>Babysitters, rooms, celebrations, fundraisers and news. Posted by the community, checked by us.</p>
+        <div>
+          <a class="btn btn-ink" href="/find-your-people">See the notice board</a>
+          <a class="btn btn-primary" href="/submit/notice">Post a notice <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+        </div>
       </div>
     </div>
   </section>
@@ -118,7 +163,10 @@
           <% const counts = {}; dir.listings.forEach(l => counts[l.category] = (counts[l.category]||0)+1); %>
           <% orgCats.filter(c => counts[c.key]).slice(0, 3).forEach(c => { %><a class="cat-tile" style="<%= catStyle(c.key) %>" href="/find-your-people/organizations#<%= c.key %>"><strong><%= counts[c.key] %></strong><%= c.plural || c.label %></a><% }) %>
         </div>
-        <a class="btn btn-ink" href="/find-your-people/organizations">Find your people <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+        <form class="hx-search" action="/find-your-people/organizations" method="get" role="search">
+          <%- icon('search', 18) %><input type="search" name="q" placeholder="Church, association, restaurant, town..." aria-label="Search organizations">
+          <button class="btn btn-ink" type="submit">Search</button>
+        </form>
       </div>
     </div>
   </section>

@@ -38,7 +38,7 @@
     <p class="org-label">Organizations</p>
     <div class="org-grid" data-org-grid>
       <% dir.listings.forEach((l, i) => { const img = (l.images || [])[0]; %>
-        <article class="org-card" id="org-<%= l.id %>" style="<%= catStyle(l.category) %>" data-cat="<%= l.category %>" data-state="<%= l.states.join(' ') %>" data-text="<%= (l.name + ' ' + l.locations.map(x => x.location + ' ' + (STATES[x.state] || '')).join(' ') + ' ' + l.description).toLowerCase() %>">
+        <article class="org-card" id="org-<%= l.id %>" style="<%= catStyle(l.category) %>" data-cat="<%= l.category %>" data-state="<%= l.states.join(' ') %>" data-text="<%= (l.name + ' ' + (CAT[l.category] || '') + ' ' + ((orgCats.find(c => c.key === l.category) || {}).plural || '') + ' ' + ((orgCats.find(c => c.key === l.category) || {}).hint || '') + ' ' + l.locations.map(x => x.location + ' ' + (STATES[x.state] || '')).join(' ') + ' ' + l.description).toLowerCase() %>">
           <button class="org-img" type="button" data-open="<%= i %>" aria-label="View <%= l.name %>">
             <% if (img) { %><img src="<%= img %>" alt="" loading="lazy" onerror="this.remove()"><% } %>
             <span class="org-town"><%= l.location %><% if (l.locations.length > 1) { %> +<%= l.locations.length - 1 %><% } %></span>
@@ -47,7 +47,7 @@
           </button>
           <div class="org-info">
             <span class="org-cat"><%= CAT[l.category] %></span>
-            <h3><%= l.name %></h3>
+            <h3><a class="org-name-link" href="/organizations/<%= l.id %>"><%= l.name %></a></h3>
             <p class="org-where"><%= l.address ? l.address + ', ' + l.location : l.location %><% if (l.locations.length > 1) { %><br><span class="org-more">+ <%= l.locations.length - 1 %> more location<%= l.locations.length > 2 ? 's' : '' %>: <%= l.locations.slice(1).map(x => x.location).join(' · ') %></span><% } %></p>
             <p class="org-desc"><%= l.description %></p>
             <div class="org-foot">
@@ -101,7 +101,7 @@
       <li data-om-web-row><span class="om-lbl" data-om-web-title>Website</span><div class="om-btns" data-om-webs></div></li>
       <template data-om-globe><%- icon('globe', 15) %></template>
     </ul>
-    <a class="om-update" data-om-update>Is this yours? Update the details</a>
+    <p class="om-links"><a class="om-full" data-om-full>See the full page</a> · <a class="om-update" data-om-update>Is this yours? Update the details</a></p>
   </div>
 </dialog>
 

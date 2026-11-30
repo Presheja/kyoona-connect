@@ -237,7 +237,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       title, subtitle: (b.subtitle || "").trim(), kicker: (b.kicker || "").trim(),
       category: cats.has("event", b.category) ? b.category : cats.first("event"),
       status: ["draft", "published", "cancelled"].includes(b.status) ? b.status : "draft",
-      featured: b.featured === "on", date: b.date, time: (b.time || "").trim(), dateConfirmed: b.dateConfirmed === "on",
+      featured: b.featured === "on", homePin: b.homePin === "on", date: b.date, time: (b.time || "").trim(), dateConfirmed: b.dateConfirmed === "on",
       venue: loc.placeName, address: loc.address, town: loc.town, state: loc.state, zip: loc.zip, locVersion: 1,
       orgId: b.orgId && (await records.get("org", b.orgId)) ? b.orgId : "",
       host: (b.host || "").trim() || (b.orgId ? ((await records.get("org", b.orgId)) || {}).name || "" : ""), contactEmail: (b.contactEmail || "").trim(), contactPhone: (b.contactPhone || "").trim(),
@@ -249,6 +249,12 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     if (ev.featured) for (const other of await records.list("event")) if (other.id !== id && other.featured) await records.put("event", other.id, { ...other, featured: false });
     await records.put("event", id, ev);
     go(res, "/admin/events" + (ev.status === "draft" ? "?f=draft" : ""), `Saved "${title}".`);
+  }));
+  // "Home page" switch: the row of three under the hero (separate from Featured, which is the hero card)
+  r.post("/events/:id/home", wrap(async (req, res) => {
+    const ev = await records.get("event", req.params.id);
+    if (ev) await records.put("event", req.params.id, { ...ev, homePin: !ev.homePin });
+    go(res, "/admin/events?f=" + (req.body.f || "upcoming"), ev && !ev.homePin ? "Added to the home page row." : "Removed from the home page row.");
   }));
   r.post("/events/:id/feature", wrap(async (req, res) => {
     const ev = await records.get("event", req.params.id);
@@ -350,8 +356,8 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
   }));
   r.get("/events.csv", wrap(async (req, res) => {
     const rows = await content.allEvents();
-    const head = ["id", "title", "category", "status", "date", "time", "date_confirmed", "venue", "street", "city", "state", "zip", "host", "org_id", "price", "ticket_url", "featured"];
-    const csv = [head.join(",")].concat(rows.map(e => [e.id, e.title, e.category, e.status, e.date, e.time, e.dateConfirmed ? "yes" : "no", e.venue, e.address, e.town, e.state, e.zip, e.host, e.orgId || "", e.price, e.ticketUrl, e.featured ? "yes" : "no"].map(csvCell).join(","))).join("\n");
+    const head = ["id", "title", "category", "status", "date", "time", "date_confirmed", "venue", "street", "city", "state", "zip", "host", "org_id", "price", "ticket_url", "featured", "home_page"];
+    const csv = [head.join(",")].concat(rows.map(e => [e.id, e.title, e.category, e.status, e.date, e.time, e.dateConfirmed ? "yes" : "no", e.venue, e.address, e.town, e.state, e.zip, e.host, e.orgId || "", e.price, e.ticketUrl, e.featured ? "yes" : "no", e.homePin ? "yes" : "no"].map(csvCell).join(","))).join("\n");
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", "attachment; filename=kyoona-events.csv");
     res.send(csv);
@@ -431,7 +437,8 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     let list = f === "all" ? all : f === "hidden" ? all.filter(n => n.status === "hidden") : all.filter(n => n[f]);
     if (q) list = list.filter(n => (n.title + " " + n.body + " " + n.location + " " + n.phone).toLowerCase().includes(q));
     const waiting = (await records.list("submission")).filter(x => x.type === "notice" && x.status === "new").length;
-    page(res, "notices", "notices", { list, f, q, counts, waiting, noticeCats: cats.list("notice") });
+    const homeCount = all.filter(n => n.live && n.homePin).length;
+    page(res, "notices", "notices", { list, f, q, counts, waiting, homeCount, noticeCats: cats.list("notice") });
   }));
   r.get("/notices/new", (req, res) => page(res, "notice-form", "notices", { n: blankNotice(), isNew: true, noticeCats: cats.list("notice") }));
   r.get("/notices/:id/edit", wrap(async (req, res, next) => {
@@ -447,6 +454,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
     if (!String(b.title || "").trim()) return fail(res, back, "Add a headline.");
     const where = NF.parse({ ...b, category: c.key });
     if (where.errors.length) return fail(res, back, where.errors.join(" "));
+    if (b.homePin === "yes" && (await content.notices()).filter(x => x.homePin && x.id !== b.id).length >= 4) return fail(res, back, "The home page already shows 4 notices. Take one off first, or untick Show on the home page.");
     const old = b.id ? await records.get("notice", b.id) : null;
     const id = old ? b.id : await newNoticeId(b.title);
     const exp = /^\d{4}-\d{2}-\d{2}$/.test(b.expiresOn || "") ? new Date(b.expiresOn + "T23:59:00").toISOString() : new Date(Date.now() + 14 * DAY).toISOString();
@@ -458,7 +466,7 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       ...where.fields,
       contactName: String(b.contactName || "").trim().slice(0, 60), phone: String(b.phone || "").trim().slice(0, 40), whatsapp: b.whatsapp === "yes",
       images: await keepImages(b.images, 4), submitterEmail: String(b.submitterEmail || "").trim(),
-      status: b.status === "hidden" ? "hidden" : "published", expiresAt: exp,
+      status: b.status === "hidden" ? "hidden" : "published", expiresAt: exp, homePin: b.homePin === "yes",
       createdAt: (old && old.createdAt) || now, publishedAt: (old && old.publishedAt) || now, updatedAt: now
     };
     await records.put("notice", id, n);
@@ -479,6 +487,12 @@ module.exports = function adminRouter({ store, records, content, mailer, cats, C
       return go(res, back, a === "hide" ? `Hid "${n.title}".` : `"${n.title}" is back up.`);
     }
     if (a === "delete") { await records.del("notice", req.params.id); return go(res, back, `Deleted "${n.title}".`); }
+    if (a === "home") {
+      const on = !n.homePin;
+      if (on && (await content.notices()).filter(x => x.homePin && x.id !== req.params.id).length >= 4) return fail(res, back, "The home page already shows 4 notices. Take one off first.");
+      await records.put("notice", req.params.id, { ...n, homePin: on });
+      return go(res, back, on ? `"${n.title}" is on the home page.` : `Took "${n.title}" off the home page.`);
+    }
     next();
   }));
   r.get("/notices.csv", wrap(async (req, res) => {

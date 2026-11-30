@@ -23,13 +23,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const r = await fetch("/join", { method: "POST", headers: { Accept: "application/json" }, body: data });
         const j = await r.json();
         if (!j.ok) throw new Error((j.errors || ["Something went wrong."]).join(" "));
-        if (done) {
-          if (j.alreadyConfirmed) {
-            done.querySelector("h3").textContent = "You're already in.";
-            done.querySelector("p").textContent = "We've updated what you're into. Carry on.";
-          }
-          form.hidden = true; done.hidden = false;
-        }
+        // Go to the thank-you page: verify your email, then the next event and the notices we're showing
+        location.href = j.alreadyConfirmed ? "/join/updated" : "/join/check-email";
+        return;
       } catch (err) {
         errBox.textContent = err.message; errBox.hidden = false;
       } finally { btn.disabled = false; btn.style.opacity = 1; }
@@ -51,6 +47,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const grid = document.querySelector("[data-org-grid]");
   if (grid) {
     const search = document.querySelector("[data-org-search]");
+    // A search started on the home page arrives as ?q=
+    const q0 = new URLSearchParams(location.search).get("q");
+    if (search && q0) setTimeout(() => { search.value = q0; search.dispatchEvent(new Event("input", { bubbles: true })); }, 0);
     const pills = document.querySelector("[data-org-pills]");
     const empty = document.querySelector("[data-org-empty]");
     const stateSel = document.querySelector("[data-org-state]");
@@ -127,6 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       if (o.moreEvents) { const a = document.createElement("a"); a.className = "om-ev-more"; a.href = "/events"; a.textContent = `+ ${o.moreEvents} more on the Events page`; ebox.appendChild(a); }
       $("[data-om-update]").href = o.update;
+      $("[data-om-full]").href = "/organizations/" + o.id;
       $("[data-om-note]").hidden = !o.representative || !o.images.length;
       const main = $("[data-om-main]"), thumbs = $("[data-om-thumbs]");
       const setMain = k => { main.src = o.images[k] || ""; main.hidden = !o.images[k]; main.parentElement.style.setProperty("--om-bg", o.images[k] ? `url("${o.images[k]}")` : "none"); thumbs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("is-on", j === k)); };

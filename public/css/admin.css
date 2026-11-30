@@ -317,3 +317,6 @@ h2{margin:0 0 1rem;font-size:1.02rem;color:var(--indigo)}
 
 [data-an-place][hidden],[data-an-zip][hidden],[data-an-online-row][hidden]{display:none}
 [data-an-mapcheck][hidden]{display:none}
+.feat-home{background:var(--teal)!important;color:#fff!important}
+.home-spots{display:flex;align-items:center;gap:.4rem;margin:0 0 .8rem;font-size:.85rem}
+.pill.st-featured{background:#e7f3f3;color:#2f7a7a}

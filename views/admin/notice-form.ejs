@@ -67,6 +67,7 @@
     <div class="adm-card sticky">
       <h2>Publish</h2>
       <label class="fld"><span>Visibility</span><select name="status"><option value="published" <%= n.status !== 'hidden' ? 'selected' : '' %>>On the notice board</option><option value="hidden" <%= n.status === 'hidden' ? 'selected' : '' %>>Hidden</option></select></label>
+      <label class="chk"><input type="checkbox" name="homePin" value="yes" <%= n.homePin ? 'checked' : '' %>><span>Show on the home page<small>Up to 4 notices at a time.</small></span></label>
       <label class="fld"><span>Comes down on</span><input type="date" name="expiresOn" value="<%= (n.expiresAt || '').slice(0, 10) %>"><small>It disappears from the board after this day. Nothing is deleted.</small></label>
       <button class="ab ab-coral wide" type="submit"><%- icon('check', 16) %>Save notice</button>
       <a class="ab wide" href="/admin/notices">Cancel</a>

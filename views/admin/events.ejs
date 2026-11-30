@@ -14,7 +14,7 @@
       <div class="ev-cover art-<%= e.art %>" <% if (e.image) { %>style="background-image:url('<%= e.image %>')"<% } %>>
         <span class="dbadge"><b><%= e.day %></b><%= e.month %></span>
         <span class="pill st-<%= e.status %>"><%= e.status %></span>
-        <% if (e.featured) { %><span class="feat"><%- icon('star', 13) %>Featured</span><% } %>
+        <% if (e.featured) { %><span class="feat"><%- icon('star', 13) %>Featured</span><% } else if (e.homePin) { %><span class="feat feat-home"><%- icon('grid', 13) %>Home page</span><% } %>
         <% if (!e.image) { %><span class="ev-cover-title"><%= e.title %></span><% } %>
       </div>
       <div class="ev-body">
@@ -27,6 +27,7 @@
         <a class="ab ab-indigo" href="/admin/events/<%= e.id %>/edit"><%- icon('edit', 15) %>Edit</a>
         <% if (e.status === 'published' && !e.past) { %><a class="ab" href="/events/<%= e.id %>" target="_blank"><%- icon('eye', 15) %>View</a><% } %>
         <form method="post" action="/admin/events/<%= e.id %>/feature"><input type="hidden" name="f" value="<%= f %>"><button class="ab" type="submit"><%- icon('star', 15) %><%= e.featured ? 'Unfeature' : 'Feature' %></button></form>
+        <% if (!e.past) { %><form method="post" action="/admin/events/<%= e.id %>/home"><input type="hidden" name="f" value="<%= f %>"><button class="ab" type="submit"><%- icon('grid', 15) %><%= e.homePin ? 'Off home page' : 'Home page' %></button></form><% } %>
         <% if (e.status === 'draft') { %>
           <form method="post" action="/admin/events/<%= e.id %>/status"><input type="hidden" name="status" value="published"><input type="hidden" name="f" value="<%= f %>"><button class="ab ab-teal" type="submit"><%- icon('check', 15) %>Publish</button></form>
         <% } %>

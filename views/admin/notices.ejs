@@ -1,5 +1,6 @@
 <%- include('partials/top', { title: 'Notice board', subtitle: 'Jobs, housing, celebrations, fundraisers and announcements', actions: '<a class="ab" href="/admin/notices.csv">' + icon('download', 16) + 'Export CSV</a><a class="ab ab-coral" href="/admin/notices/new">' + icon('plus', 16) + 'Post a notice</a>' }) %>
 <% if (waiting) { %><a class="adm-card nb-waiting" href="/admin/submissions?t=notice"><%- icon('send', 18) %><span><b><%= waiting %> notice<%= waiting === 1 ? '' : 's' %> waiting for review</b> in Submissions. People are waiting on these, so try to check daily.</span><%- icon('arrow', 16) %></a><% } %>
+<p class="muted home-spots"><%- icon('grid', 14) %>Home page: <b><%= homeCount %> of 4</b> spots used. Only notices you put there show on the home page.</p>
 <form class="toolbar" method="get">
   <label class="search"><%- icon('search', 16) %><input name="q" value="<%= q %>" placeholder="Search notices or phone numbers..."><input type="hidden" name="f" value="<%= f %>"></label>
   <div class="tabs">
@@ -17,12 +18,13 @@
         <td><%= n.location || '—' %></td>
         <td>
           <% if (n.status === 'hidden') { %><span class="pill st-cancelled">Hidden</span>
-          <% } else if (n.live) { %><span class="pill <%= n.daysLeft <= 2 ? 'st-pending' : 'st-confirmed' %>"><%= n.daysLeft %> day<%= n.daysLeft === 1 ? '' : 's' %> left</span>
+          <% } else if (n.live) { %><span class="pill <%= n.daysLeft <= 2 ? 'st-pending' : 'st-confirmed' %>"><%= n.daysLeft %> day<%= n.daysLeft === 1 ? '' : 's' %> left</span><% if (n.homePin) { %> <span class="pill st-featured">Home page</span><% } %>
           <% } else { %><span class="pill st-draft">Expired</span><% } %>
         </td>
         <td class="row-actions">
           <a class="ab ab-indigo" href="/admin/notices/<%= n.id %>/edit"><%- icon('edit', 15) %>Edit</a>
           <% if (n.live || n.expired) { %><a class="ab" href="/notices/<%= n.id %>" target="_blank"><%- icon('eye', 15) %>View</a><% } %>
+          <% if (n.live) { %><form method="post" action="/admin/notices/<%= n.id %>/home"><input type="hidden" name="f" value="<%= f %>"><button class="ab" type="submit"><%- icon('grid', 15) %><%= n.homePin ? 'Off home page' : 'Home page' %></button></form><% } %>
           <form method="post" action="/admin/notices/<%= n.id %>/extend"><input type="hidden" name="f" value="<%= f %>"><button class="ab" type="submit"><%- icon('calendar', 15) %>+14 days</button></form>
           <form method="post" action="/admin/notices/<%= n.id %>/<%= n.status === 'hidden' ? 'show' : 'hide' %>"><input type="hidden" name="f" value="<%= f %>"><button class="ab" type="submit"><%- icon('eye', 15) %><%= n.status === 'hidden' ? 'Show' : 'Hide' %></button></form>
           <form method="post" action="/admin/notices/<%= n.id %>/delete" data-confirm="Delete “<%= n.title %>”? This can't be undone."><input type="hidden" name="f" value="<%= f %>"><button class="ab ab-danger" type="submit" aria-label="Delete"><%- icon('trash', 15) %></button></form>

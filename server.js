@@ -21,6 +21,7 @@ const icon = require("./src/icons");
 const L = require("./src/location");
 const records = require("./src/records");
 const cats = require("./src/categories");
+const seo = require("./src/seo");
 const adminRouter = require("./src/admin/routes");
 const submissionsRouter = require("./src/submissions");
 
@@ -79,8 +80,15 @@ app.get("/m/:file", wrap(async (req, res, next) => {
 app.get("/", wrap(async (req, res) => {
   const up = await content.upcoming();
   const next = up.find(e => e.featured) || up[0] || null;
-  const past = (await content.events()).filter(e => e.past).slice(0, 1);
-  res.render("home", { next, upcoming: up.slice(0, 6), past, dir: await content.directory() });
+  // The row under the hero: events switched "Home page" in admin first (soonest first), then the soonest others fill any empty spot
+  const rest = up.filter(e => e !== next);
+  const homeEvents = [...rest.filter(e => e.homePin), ...rest.filter(e => !e.homePin)].slice(0, 3).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // Notices only appear when switched "Home page" in admin (up to 4, newest first)
+  const homeNotices = (await content.notices()).filter(n => n.homePin).slice(0, 4);
+  res.render("home", {
+    next, homeEvents, homeNotices, dir: await content.directory(),
+    meta: { ...res.locals.meta, title: "Kyoona Connect — Ugandan events, communities and businesses in Massachusetts", description: "Where Ugandans in Massachusetts and the diaspora find each other: events, churches, associations, Ugandan businesses, jobs, rooms and community notices.", jsonld: seo.site(SITE, res.locals.settings) }
+  });
 }));
 
 app.get("/events", wrap(async (req, res) => {
@@ -88,7 +96,7 @@ app.get("/events", wrap(async (req, res) => {
   res.render("events", {
     upcoming: all.filter(e => !e.past),
     past: all.filter(e => e.past),
-    meta: { ...res.locals.meta, title: "Events — Kyoona Connect", description: "Ugandan diaspora events: nights out, church gatherings, family days and conventions." }
+    meta: { ...res.locals.meta, title: "Ugandan events in Massachusetts and beyond — Kyoona Connect", description: "Ugandan diaspora events: nights out, church gatherings, family days, conventions and singles mixers, in Massachusetts and across North America." }
   });
 }));
 
@@ -99,7 +107,7 @@ app.get("/events/:slug", wrap(async (req, res, next) => {
   res.render("event", {
     ev, hostOrg: hostOrg && hostOrg.status !== "hidden" ? hostOrg : null,
     more: (await content.upcoming()).filter(e => e.slug !== ev.slug).slice(0, 3),
-    meta: { title: `${ev.title} — Kyoona Connect`, description: ev.description, image: ev.image || "/media/og-image.jpg" }
+    meta: { title: `${ev.title} — Kyoona Connect`, description: ev.description, image: ev.image || "/media/og-image.jpg" , jsonld: seo.event(ev, SITE, hostOrg && hostOrg.status !== "hidden" ? { ...hostOrg, id: ev.orgId } : null)}
   });
 }));
 
@@ -111,7 +119,24 @@ app.get("/find-your-people/organizations", wrap(async (req, res) => {
   const dir = await content.directory();
   res.render("city", {
     dir, tab: "orgs",
-    meta: { title: "Find your people — Kyoona Connect", description: "Ugandan associations, churches, food and community groups, starting in Greater Boston.", image: "/media/og-image.jpg" }
+    meta: { title: "Ugandan churches, associations and businesses in Massachusetts — Kyoona Connect", description: "Find Ugandan churches, associations, restaurants and community groups in Massachusetts, and the organizations that connect Ugandans across North America.", image: "/media/og-image.jpg" }
+  });
+}));
+
+// One page per organization, so search engines can find each church, association and business
+app.get("/organizations/:id", wrap(async (req, res, next) => {
+  const o = (await content.directory()).listings.find(x => x.id === req.params.id);
+  if (!o) return next();
+  const typeLabel = (cats.find("org", o.category) || {}).label || "Ugandan community";
+  const where = o.locations.map(x => x.location).filter(Boolean)[0] || "";
+  res.render("org", {
+    o, events: o.events || [],
+    meta: {
+      title: `${o.name} — Ugandan ${typeLabel.toLowerCase()}${where ? " in " + where : ""} | Kyoona Connect`,
+      description: (o.description ? String(o.description).slice(0, 150) : `${o.name}, a Ugandan ${typeLabel.toLowerCase()} in ${where}.`) + (o.locations[0] && o.locations[0].meets ? " " + o.locations[0].meets + "." : ""),
+      image: (o.images || [])[0] || "/media/og-image.jpg",
+      jsonld: seo.org(o, SITE)
+    }
   });
 }));
 
@@ -124,7 +149,7 @@ app.get("/find-your-people", wrap(async (req, res) => {
   const current = cat ? cats.find("notice", cat) : null;
   res.render("notices", {
     tab: "notices", list: cat ? all.filter(n => n.category === cat) : all, cat, current, counts, total: all.length,
-    meta: { title: (current ? current.label + " — " : "") + "Notice board — Kyoona Connect", description: "Jobs, rooms, celebrations, fundraisers and announcements from Ugandans in the diaspora.", image: "/media/og-image.jpg" }
+    meta: { title: (current ? current.label + " — " : "") + "Ugandan community notice board: jobs, housing, celebrations — Kyoona Connect", canonical: SITE + "/find-your-people" + (cat ? "?cat=" + cat : ""), description: "Jobs, rooms, celebrations, fundraisers and announcements from Ugandans in the diaspora.", image: "/media/og-image.jpg" }
   });
 }));
 app.get("/notices/:id", wrap(async (req, res, next) => {
@@ -183,14 +208,19 @@ app.post("/join", async (req, res) => {
   }
 });
 
-app.get("/join/check-email", (req, res) => res.render("message", { kind: "check", meta: { ...res.locals.meta, title: "Check your email — Kyoona Connect" } }));
-app.get("/join/updated", (req, res) => res.render("message", { kind: "updated", meta: { ...res.locals.meta, title: "Updated — Kyoona Connect" } }));
+// After signing up: thank them, ask them to verify, and point them at the next event and the home page notices
+async function afterJoin() {
+  const up = await content.upcoming();
+  return { nextEv: up.find(e => e.featured) || up[0] || null, picks: (await content.notices()).filter(n => n.homePin).slice(0, 4) };
+}
+app.get("/join/check-email", wrap(async (req, res) => res.render("message", { kind: "check", ...(await afterJoin()), meta: { ...res.locals.meta, title: "Check your email — Kyoona Connect", noindex: true } })));
+app.get("/join/updated", wrap(async (req, res) => res.render("message", { kind: "updated", ...(await afterJoin()), meta: { ...res.locals.meta, title: "Updated — Kyoona Connect", noindex: true } })));
 
 // Confirm / unsubscribe pages use a button (POST) so email link-scanners can't trigger them.
 app.get("/confirm/:token", (req, res) => res.render("message", { kind: "confirm-ask", token: req.params.token, meta: res.locals.meta }));
 app.post("/confirm/:token", async (req, res) => {
   const m = await store.setStatusByToken(req.params.token, "confirmed");
-  res.render("message", { kind: m ? "confirmed" : "bad-link", member: m, meta: res.locals.meta });
+  res.render("message", { kind: m ? "confirmed" : "bad-link", member: m, ...(await afterJoin()), meta: { ...res.locals.meta, noindex: true } });
 });
 app.get("/unsubscribe/:token", (req, res) => res.render("message", { kind: "unsub-ask", token: req.params.token, meta: res.locals.meta }));
 app.post("/unsubscribe/:token", async (req, res) => {
@@ -205,6 +235,24 @@ app.use("/submit", submissionsRouter({ records, content, mailer, cats, CONTACT, 
 app.use("/admin", adminRouter({ store, records, content, mailer, cats, CITIES, SITE, CONTACT, SECRET, ADMIN_PASSWORD }));
 
 // ---------- 404 & errors ----------
+// ---------- For search engines ----------
+app.get("/robots.txt", (req, res) => res.type("text/plain").send(
+  ["User-agent: *", "Disallow: /admin", "Disallow: /join/", "Disallow: /confirm/", "Disallow: /unsubscribe/", "Disallow: /submit/thanks", "", `Sitemap: ${SITE}/sitemap.xml`].join("\n")));
+app.get("/sitemap.xml", wrap(async (req, res) => {
+  const day = d => (d ? new Date(d) : new Date()).toISOString().slice(0, 10);
+  const urls = [
+    { loc: "/", freq: "daily", pri: "1.0" }, { loc: "/find-your-people", freq: "daily", pri: "0.9" }, { loc: "/events", freq: "daily", pri: "0.9" },
+    { loc: "/find-your-people/organizations", freq: "weekly", pri: "0.8" }, { loc: "/about", freq: "monthly", pri: "0.4" }, { loc: "/join", freq: "monthly", pri: "0.5" },
+    { loc: "/submit/notice", freq: "monthly", pri: "0.4" }, { loc: "/submit/event", freq: "monthly", pri: "0.4" }, { loc: "/submit/listing", freq: "monthly", pri: "0.4" }
+  ];
+  (await content.events()).forEach(e => urls.push({ loc: "/events/" + e.slug, freq: e.past ? "yearly" : "weekly", pri: e.past ? "0.3" : "0.7", mod: e.updatedAt }));
+  (await content.directory()).listings.forEach(o => urls.push({ loc: "/organizations/" + o.id, freq: "monthly", pri: "0.8", mod: o.updatedAt }));
+  (await content.notices()).forEach(n => urls.push({ loc: "/notices/" + n.id, freq: "weekly", pri: "0.5", mod: n.updatedAt || n.publishedAt }));
+  const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  res.type("application/xml").send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(u => `  <url><loc>${esc(SITE + u.loc)}</loc><lastmod>${day(u.mod)}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n") + "\n</urlset>\n");
+}));
+
 app.use((req, res) => res.status(404).render("message", { kind: "404", meta: { ...res.locals.meta, title: "Not found — Kyoona Connect" } }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).render("message", { kind: "500", meta: res.locals.meta }); });
 

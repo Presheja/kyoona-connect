@@ -3,18 +3,20 @@
 <main class="page-shell message">
   <% if (kind === 'check') { %>
     <p class="eyebrow">Nearly there</p><h1 class="display-title">CHECK YOUR <span class="accent-coral">INBOX.</span></h1>
-    <p class="lede">We sent you one email with one button. Tap it and you're in. Not there in a minute? Peek in Promotions or Spam.</p>
+    <p class="lede"><strong>Thank you for joining Kyoona Connect.</strong> We sent you one email with one button. Tap it to confirm it's really you, and you're in. Not there in a minute? Peek in Promotions or Spam.</p>
+    <%- include('partials/after-join', { heading: 'While you wait' }) %>
   <% } else if (kind === 'updated') { %>
     <p class="eyebrow">All set</p><h1 class="display-title">YOU'RE ALREADY <span class="accent-coral">IN.</span></h1>
-    <p class="lede">We've updated your preferences. Carry on.</p>
+    <p class="lede">We've updated what you're into. Thank you for staying with us.</p>
+    <%- include('partials/after-join', { heading: "Here's what's on" }) %>
   <% } else if (kind === 'confirm-ask') { %>
     <p class="eyebrow">One last tap</p><h1 class="display-title">KEEP ME <span class="accent-coral">POSTED.</span></h1>
     <form method="post" action="/confirm/<%= token %>"><button class="btn btn-primary" type="submit">Yes, I'm in <span class="arrow-circle"><%- icon('arrow', 15) %></span></button></form>
   <% } else if (kind === 'confirmed') { %>
     <div class="done-burst big" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <p class="eyebrow">Welcome<%= member && member.first_name ? ', ' + member.first_name : '' %></p><h1 class="display-title">YOU'RE <span class="accent-coral">IN.</span></h1>
-    <p class="lede">You'll hear from us when something's happening. Meanwhile, here's what's already on.</p>
-    <a class="btn btn-primary" href="/events">See what's coming <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+    <p class="lede">Your email is confirmed. You'll hear from us when something's happening. Meanwhile, here's what's already on.</p>
+    <%- include('partials/after-join', { heading: "Here's what's on" }) %>
   <% } else if (kind === 'unsub-ask') { %>
     <p class="eyebrow">Leaving?</p><h1 class="display-title">NO HARD <span class="accent-coral">FEELINGS.</span></h1>
     <form method="post" action="/unsubscribe/<%= token %>"><button class="btn btn-ink" type="submit">Unsubscribe me</button></form>

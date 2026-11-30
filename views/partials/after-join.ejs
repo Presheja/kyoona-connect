@@ -1,0 +1,36 @@
+<%# Shown after someone joins: the next event and the notices put on the home page. Keeps them moving to the pages we want. %>
+<% if ((typeof nextEv !== 'undefined' && nextEv) || (typeof picks !== 'undefined' && picks.length)) { %>
+<section class="aj">
+  <h2 class="aj-h"><%= heading %></h2>
+  <% if (nextEv) { const ev = nextEv; %>
+  <p class="aj-lbl">Next up</p>
+  <a class="hx-ev aj-ev" href="/events/<%= ev.slug %>">
+    <span class="hx-ev-pic art-<%= ev.art %>" <% if (ev.image) { %>style="background-image:url('<%= ev.image %>')"<% } %>>
+      <span class="hx-date"><% if (ev.dateConfirmed) { %><b><%= ev.day %></b><%= ev.month %><% } else { %><b>TBC</b><%= ev.month %><% } %></span>
+    </span>
+    <span class="hx-ev-txt">
+      <strong><%= ev.title %></strong>
+      <span><%= [ev.dateConfirmed ? ev.dateLabel : 'Date TBC', ev.time].filter(Boolean).join(' · ') %></span>
+      <span><%= [ev.venue, ev.location].filter(Boolean).join(' · ') %></span>
+    </span>
+  </a>
+  <% } %>
+  <% if (picks.length) { %>
+  <p class="aj-lbl">On the notice board</p>
+  <div class="nb-list aj-list">
+    <% picks.forEach(n => { const c = noticeCats.find(x => x.key === n.category) || {}; %>
+    <a class="nb-card <%= c.quiet ? 'is-quiet' : '' %>" href="/notices/<%= n.id %>" style="<%= catStyle(n.category, 'notice') %>">
+      <span class="nb-pic" <% if ((n.images || [])[0]) { %>style="background-image:url('<%= n.images[0] %>')"<% } %>><% if (!(n.images || [])[0]) { %><%- icon(c.icon || 'chat', 24) %><% } %></span>
+      <span class="nb-txt"><span class="nb-cat"><%= c.label || n.category %></span><strong class="nb-title"><%= n.title %></strong><span class="nb-meta"><%= [n.eventLabel, n.location].filter(Boolean).join(' · ') %></span></span>
+    </a>
+    <% }) %>
+  </div>
+  <% } %>
+  <div class="aj-btns">
+    <a class="btn btn-primary" href="/find-your-people">See the notice board <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+    <a class="btn btn-ink" href="/events">All events</a>
+  </div>
+</section>
+<% } else { %>
+<div class="aj-btns"><a class="btn btn-primary" href="/find-your-people">See the notice board <span class="arrow-circle"><%- icon('arrow', 15) %></span></a><a class="btn btn-ink" href="/events">All events</a></div>
+<% } %>

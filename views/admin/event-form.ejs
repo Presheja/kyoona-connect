@@ -78,7 +78,8 @@
           <option value="published" <%= ev.status === 'published' ? 'selected' : '' %>>Published</option>
           <option value="cancelled" <%= ev.status === 'cancelled' ? 'selected' : '' %>>Cancelled (hidden)</option>
         </select></label>
-      <label class="chk"><input type="checkbox" name="featured" <%= ev.featured ? 'checked' : '' %>><span>Feature on home page<small>Shows in the "Next up" card. Only one at a time.</small></span></label>
+      <label class="chk"><input type="checkbox" name="featured" <%= ev.featured ? 'checked' : '' %>><span>Featured<small>The big "Next up" card at the top of the home page. Only one at a time.</small></span></label>
+      <label class="chk"><input type="checkbox" name="homePin" <%= ev.homePin ? 'checked' : '' %>><span>Home page row<small>One of the 3 events under the top section. Picked events go first, then the soonest others fill the rest.</small></span></label>
       <div class="preview art-<%= ev.art %>" data-preview <% if (ev.image) { %>style="background-image:url('<%= ev.image %>')"<% } %>>
         <div class="pv-text" <%= ev.image ? 'hidden' : '' %>>
           <em data-pv="kicker"><%= ev.kicker %></em>

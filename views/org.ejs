@@ -1,0 +1,60 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<% const imgs = o.images || []; const cat = orgCats.find(c => c.key === o.category) || {}; const webs = [[o.website, o.websiteLabel], [o.altWebsite, o.altWebsiteLabel]].filter(([u]) => u); %>
+<main class="page-shell nt-page og-page" style="<%= catStyle(o.category) %>">
+  <a class="nt-back" href="/find-your-people/organizations"><%- icon('arrow', 15) %>All organizations</a>
+
+  <article class="nt-card">
+    <% if (imgs.length) { %>
+    <div class="nt-gallery" data-nt-gallery>
+      <div class="nt-main" style="--om-bg:url('<%= imgs[0] %>')"><img src="<%= imgs[0] %>" alt="<%= o.name %>" data-nt-main></div>
+      <% if (imgs.length > 1) { %><div class="nt-thumbs"><% imgs.forEach((src, i) => { %><button type="button" class="<%= i === 0 ? 'on' : '' %>" data-nt-thumb="<%= src %>"><img src="<%= src %>" alt="<%= o.name %> photo <%= i + 1 %>"></button><% }) %></div><% } %>
+      <% if (o.photosRepresentative) { %><p class="om-photo-note">Representative photos. Send us real ones and we'll swap them in.</p><% } %>
+    </div>
+    <% } %>
+
+    <div class="nt-body">
+      <p class="nt-cat"><%= cat.label || o.category %></p>
+      <h1 class="nt-title"><%= o.name %></h1>
+      <% if (o.description) { %><div class="nt-text"><%= o.description %></div><% } %>
+
+      <% if (events.length) { %>
+      <div class="og-block og-events">
+        <p class="nt-lbl"><%= events.length === 1 ? 'Upcoming event' : 'Upcoming events' %></p>
+        <% events.slice(0, 4).forEach(e => { %><a class="om-ev" href="/events/<%= e.slug %>"><strong><%= e.title %></strong><span><%= [e.dateLabel, e.time, e.location].filter(Boolean).join(' · ') %></span></a><% }) %>
+      </div>
+      <% } %>
+
+      <% o.locations.forEach((x, i) => { %>
+      <div class="og-block">
+        <p class="nt-lbl"><%= o.locations.length > 1 ? (x.label || 'Location ' + (i + 1)) : 'Where' %></p>
+        <% if (x.placeName) { %><strong class="og-place"><%= x.placeName %></strong><% } %>
+        <p class="og-addr"><%= x.fullAddress && x.placeName ? x.fullAddress.replace(x.placeName + ', ', '') : (x.fullAddress || x.location) %></p>
+        <% if (x.meets) { %><p class="og-meets"><b>Meets / opens:</b> <%= x.meets %></p><% } %>
+        <% if (x.mapLink) { %><a class="btn nt-ghost" href="<%= x.mapLink %>" target="_blank" rel="noopener"><%- icon('pin', 15) %>Open in Maps</a><% } %>
+      </div>
+      <% }) %>
+
+      <% if (o.phone || webs.length) { %>
+      <div class="nt-btns og-contact">
+        <% if (o.phone) { %><a class="btn btn-primary" href="tel:<%= o.phone.replace(/[^\d+]/g, '') %>"><%- icon('phone', 16) %><%= o.phone %></a><% } %>
+        <% webs.forEach(([u, label]) => { %><a class="btn nt-ghost" href="<%= u %>" target="_blank" rel="noopener"><%- icon('globe', 16) %><%= label || u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') %></a><% }) %>
+      </div>
+      <% } %>
+
+      <div class="nt-share">
+        <a class="btn nt-wa-share" href="https://wa.me/?text=<%= encodeURIComponent(o.name + '\n' + site + '/organizations/' + o.id) %>" target="_blank" rel="noopener"><%- icon('send', 16) %>Share on WhatsApp</a>
+      </div>
+      <p class="nt-small"><a href="/submit/update?org=<%= o.id %>">Is this yours? Update the details</a></p>
+    </div>
+  </article>
+
+  <aside class="nt-join">
+    <div>
+      <h2>New in town? You're in the right place.</h2>
+      <p>Join Kyoona Connect for Ugandan events, notices and community news in Massachusetts. Free.</p>
+    </div>
+    <a class="btn" href="/join">Join Kyoona Connect <span class="arrow-circle"><%- icon('arrow', 15) %></span></a>
+  </aside>
+</main>
+<%- include('partials/footer') %>
